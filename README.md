@@ -41,6 +41,10 @@ file, so don't commit that change.
 3. **Calibrate face** (optional). Relax your face, close your eyes until the beep, then open them
    wide. Your relaxed face then sends 0, and closed eyes send 1.
 
+**Upper body** (optional, experimental, VMC only): turn on "Track upper body" in Settings to send your
+arms and the turn of your torso too. The phone has to see your elbows, so it needs more distance than
+for the face alone. Arms it can't see hang down. Hands and fingers aren't tracked.
+
 If the phone has several spots, save a placement for each. Kizuna warns you when the phone seems to
 have moved since it was calibrated.
 
@@ -52,6 +56,7 @@ Kizuna can't feed VTube Studio on the PC, which doesn't accept this protocol.
 cd KizunaCore
 swift run kizuna-sim send --calibrate               # act as the app, with a made-up face
 swift run kizuna-sim receive --phone 192.168.1.20   # act as the PC, and print what arrives
+swift run kizuna-sim pose photo.jpg                 # what the body detector sees in a photo
 ```
 
 See [AGENTS.md](AGENTS.md) for the code layout and conventions.

@@ -51,6 +51,8 @@ Before committing: the core tests pass, and the app builds without warnings.
 - `KizunaCore/`: Swift package without UI or ARKit, so all of it is tested on the Mac.
   - `Math/`: pure. `HeadFrame` (frames, calibration, correction), `TurnAxis`, `Euler`, `ARKitPose`.
   - `Face/`: the 52 blendshapes and the face profile.
+  - `Body/`: the optional upper body. `BodyDetector` (Vision; joints from a picture) and
+    `UpperBodySolver` (joints → arm rotations, smoothing, resting pose).
   - `Calibration/`: the two guided routines, as value types fed with frames. They have no timers;
     time comes from the frames.
   - `Protocols/`: pure encoders for VTS, VMC and OSC.
@@ -58,7 +60,7 @@ Before committing: the core tests pass, and the app builds without warnings.
   - `Engine/`: `TrackingEngine` ties it together; `SyntheticFace` is the made-up user.
   - `Storage/`: placements and JSON files.
   - `Sources/kizuna-sim`: the command-line sender and receiver.
-- `Kizuna/`: the app. `CameraSource` (ARKit), `Cues` (speech and beeps), `AppModel`, `Views/`.
+- `Kizuna/`: the app. `CameraSource` (ARKit), `BodyTracker` (runs the detector beside it), `Cues` (speech and beeps), `AppModel`, `Views/`.
 - `KizunaUITests/`: taps through both calibrations in the Simulator.
 - `tools/reference-fixtures.mts`: computes the test vectors with the reference repo's code.
 
@@ -70,6 +72,8 @@ The Xcode project uses synchronized folders: new files in `Kizuna/` need no proj
   that queue, so frames go straight through (`ingest` → `assumeIsolated`). Don't add `await` to the
   frame path.
 - The UI only sees `snapshots` (15 Hz, newest only) and `events` (all, in order).
+- The body detector takes longer than a frame. It runs on its own queue, one picture at a time, and
+  must never hold up the face.
 - Senders are confined to the engine. A changed port or host reopens them; everything else applies
   live.
 - The identity calibration must stay an exact passthrough (a test checks it).
@@ -85,4 +89,5 @@ The Xcode project uses synchronized folders: new files in `Kizuna/` need no proj
 - **Spoken prompts and a get-ready delay:** the user has to lean in to press the button, and then
   looks at the monitor rather than at the phone.
 - **VMC sends a body lean** (Spine), since VMC has no head position.
+- **Upper body:** arms and torso turn over VMC, optional. The reference repo only corrects a head.
 - **Not ported:** two-phone fusion, the web UI, the hotkey and VNyan triggers.

@@ -29,6 +29,25 @@ phone:** no device has run the app yet.
   maps the properties one by one.
 - **Up:** the world is aligned with gravity, so the view matrix also gives the up direction.
 
+## Upper body (input, optional)
+
+Sources: the Vision headers in the iOS 27.3 SDK, and measurements on four public-domain portraits on a
+Mac (`kizuna-sim pose photo.jpg` repeats them).
+
+- **Two Vision requests:** the 3D one always returns a whole body and makes up the joints it can't
+  see, even below the edge of the picture. The 2D one gives those a confidence of 0, so it decides
+  which joints count. Hips don't have to be visible.
+- **Axes:** `cameraOriginMatrix`'s rotation × `position` gives x = right in the picture, y = up,
+  z = toward the camera; projecting that reproduces Vision's own picture coordinates with no error.
+  `cameraRelativePosition` leaves the rotation out, so it isn't used.
+- **Accuracy:** a mirrored photo gave the opposite torso turn within 5–12°. Distance from the camera is
+  Vision's estimate; the TrueDepth data isn't used.
+- **Speed:** about 70 ms per picture on the Mac, nearly all of it the 3D request, whatever the picture
+  size. **Unknown on a phone**; the Track tab shows the rate.
+- **UNVERIFIED on a phone:** that ARKit's front camera pictures are turned a quarter and not mirrored.
+  If they are mirrored, the avatar raises the wrong arm: Settings → Fix a reversed direction → Swap
+  left and right arms.
+
 ## VTube Studio iPhone protocol (output)
 
 Source: <https://github.com/DenchiSoft/VTubeStudioBlendshapeUDPReceiverTest>, and the reference
@@ -58,6 +77,10 @@ Source: <https://protocol.vmc.info/english>, and its Japanese pages for the pack
   **UNVERIFIED** in a receiving app.
 - **Bones:** `Head`, plus `Spine` with "Lean the body", plus the eye bones if turned on. Positions
   are 0. The spine's lean is taken back out of the head, so the head keeps its tracked direction.
+- **Upper body:** with "Track upper body", also `LeftUpperArm`, `LeftLowerArm`, `RightUpperArm` and
+  `RightLowerArm`, and `Spine` turns with the shoulders. Rotations are relative to a T-pose, as in a
+  normalized VRM model. Hands and fingers aren't sent. **UNVERIFIED** in a receiving app. A receiver
+  that also applies bone positions would need that turned off, since Kizuna doesn't know the model's.
 - **Blendshape names:** the spec calls names case-sensitive and doesn't list ARKit's. PascalCase
   (`EyeBlinkLeft`) is the default, camelCase an option.
 
@@ -89,4 +112,7 @@ Do this once with a phone. Record the results here with the date.
 5. **A VMC receiver.** The same six movements, with "Lean the body" on.
 6. **Local Network.** Is the question shown on first launch? With access denied, does the output row
    say so?
-7. **An hour of use.** Does the phone get hot, or the frame rate drop?
+7. **Upper body.** Raise your left arm: the Track tab should say it tracks that arm when the right one
+   is hidden, and the avatar should raise its left arm. Then reach forward, bend an elbow and turn your
+   shoulders. Note the rate on the Track tab, and whether the face stays at 60 fps.
+8. **An hour of use,** with and without the upper body. Does the phone get hot, or the frame rate drop?
