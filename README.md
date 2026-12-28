@@ -9,7 +9,7 @@ toward the monitor makes the avatar lean diagonally. Kizuna measures where the p
 for it on the phone itself, with the calibration from the Off-Axis Bridge (`VMCAxisCorrection`) and
 no bridge on the PC.
 
-**This is a prototype.** It has been tested with a made-up face, not yet on a phone. The
+**This is a prototype.** It has been tested with a made-up face and only briefly on a phone. The
 [live checklist](docs/protocols.md#live-checklist) lists what to check first.
 
 ## Run it
@@ -44,6 +44,9 @@ file, so don't commit that change.
 **Upper body** (optional, experimental, VMC only): turn on "Track upper body" in Settings to send your
 arms and the turn of your torso too. The phone has to see your elbows, so it needs more distance than
 for the face alone. Arms it can't see hang down. Hands and fingers aren't tracked.
+
+The phone can stand in portrait or landscape. Turning it after calibrating keeps things roughly right,
+but calibrate again for the best result.
 
 If the phone has several spots, save a placement for each. Kizuna warns you when the phone seems to
 have moved since it was calibrated.

@@ -15,8 +15,11 @@ As in the reference repo:
 
 ## ARKit (input)
 
-Sources: the headers in the iOS 27.3 SDK (`ARFaceAnchor.h`, `ARCamera.h`). **UNVERIFIED on a
-phone:** no device has run the app yet.
+Sources: the headers in the iOS 27.3 SDK (`ARFaceAnchor.h`, `ARCamera.h`).
+
+**First run on a phone** (2026-12-27, iPhone 17, iOS 27.2, held in the hand): about 60 fps over Wi-Fi,
+a plausible distance (43 cm), and eyes looking down while the head was tilted up against the phone, as
+expected. The directions below still need the live checklist.
 
 - **Face space:** right-handed; x = the face's own left, y = up, z = out of the face.
 - **Camera space:** taken for portrait with `ARCamera.viewMatrix(for: .portrait)`. The header says z
@@ -28,12 +31,16 @@ phone:** no device has run the app yet.
 - **Names:** ARKit's string constants are `eyeBlink_L`, its property names `eyeBlinkLeft`. Kizuna
   maps the properties one by one.
 - **Up:** the world is aligned with gravity, so the view matrix also gives the up direction.
+- **Landscape:** the portrait view matrix is used however the phone stands, so the frame is fixed to
+  the phone. `ScreenEdge` works out from gravity which edge is up.
 
 ## Upper body (input, optional)
 
 Sources: the Vision headers in the iOS 27.3 SDK, and measurements on four public-domain portraits on a
 Mac (`kizuna-sim pose photo.jpg` repeats them).
 
+- **Turning the phone:** the 3D request keeps state and fails for good once the picture's shape
+  changes, so `BodyDetector` starts a new one.
 - **Two Vision requests:** the 3D one always returns a whole body and makes up the joints it can't
   see, even below the edge of the picture. The 2D one gives those a confidence of 0, so it decides
   which joints count. Hips don't have to be visible.
@@ -112,7 +119,9 @@ Do this once with a phone. Record the results here with the date.
 5. **A VMC receiver.** The same six movements, with "Lean the body" on.
 6. **Local Network.** Is the question shown on first launch? With access denied, does the output row
    say so?
-7. **Upper body.** Raise your left arm: the Track tab should say it tracks that arm when the right one
+7. **Landscape,** both ways round, without and with a calibration: the avatar stays upright, and
+   leaning left still goes left.
+8. **Upper body.** Raise your left arm: the Track tab should say it tracks that arm when the right one
    is hidden, and the avatar should raise its left arm. Then reach forward, bend an elbow and turn your
    shoulders. Note the rate on the Track tab, and whether the face stays at 60 fps.
-8. **An hour of use,** with and without the upper body. Does the phone get hot, or the frame rate drop?
+9. **An hour of use,** with and without the upper body. Does the phone get hot, or the frame rate drop?

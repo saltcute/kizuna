@@ -24,7 +24,7 @@ Protocol facts and what still needs a live test: [docs/protocols.md](docs/protoc
 
 ## Constraints
 
-- iOS 17+, iPhone with a TrueDepth camera, portrait only. ARKit face tracking does not run in the
+- iOS 17+, iPhone with a TrueDepth camera, portrait and landscape. ARKit face tracking does not run in the
   Simulator; there the app uses the synthetic face.
 - Swift 6 language mode with complete concurrency checking.
 - Everything stays on the LAN. No analytics, no accounts, and no face data written to disk beyond
@@ -84,7 +84,10 @@ The Xcode project uses synchronized folders: new files in `Kizuna/` need no proj
 ## Differences from the reference repo
 
 - **Up comes from gravity**, not from assuming the phone is level. So the optional "lean left" step
-  is gone, and a phone standing at an angle or in landscape needs nothing special.
+  is gone, and a phone standing at an angle needs nothing special.
+- **Landscape:** the phone frame stays fixed to the phone. Gravity tells which edge is up
+  (`ScreenEdge`), which keeps an uncalibrated head upright and turns a calibration along with the
+  phone. The screen's own rotation is not used, since it can be locked.
 - **Phone moved:** a lasting change of the gravity direction also raises the warning.
 - **Spoken prompts and a get-ready delay:** the user has to lean in to press the button, and then
   looks at the monitor rather than at the phone.
