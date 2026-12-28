@@ -62,7 +62,12 @@ public actor TrackingEngine {
 
     private var settings: Settings
     private var calibration: PhoneCalibration
+    /// For the phone as it stands now, see `edge`.
     private var corrector: Corrector
+    /// Which edge is up, and how far the phone was turned since it was calibrated. The same without a
+    /// calibration.
+    private var edge = ScreenEdge.top
+    private var turn = ScreenEdge.top
     private var face: FaceProfile?
     private var running: Running?
     private var moved = PhoneMovedDetector()
@@ -119,7 +124,7 @@ public actor TrackingEngine {
     public func apply(_ new: Settings) async {
         let old = settings
         settings = new
-        corrector = Corrector(calibration, leanPitchPer10cm: new.calibration.leanPitchPer10cm)
+        updateCorrector()
         let sameSockets = old.vts.enabled == new.vts.enabled && old.vts.port == new.vts.port
             && old.vmc.enabled == new.vmc.enabled && old.vmc.host == new.vmc.host && old.vmc.port == new.vmc.port
         if sameSockets {
@@ -132,8 +137,23 @@ public actor TrackingEngine {
 
     public func use(_ calibration: PhoneCalibration) {
         self.calibration = calibration
-        corrector = Corrector(calibration, leanPitchPer10cm: settings.calibration.leanPitchPer10cm)
+        turn = calibration.isCalibrated ? .top : edge
+        updateCorrector()
         moved = PhoneMovedDetector()
+    }
+
+    private func updateCorrector() {
+        corrector = Corrector(calibration.turned(turn), leanPitchPer10cm: settings.calibration.leanPitchPer10cm)
+    }
+
+    /// Follow a phone that is turned between portrait and landscape.
+    private func followTurn(_ up: Vec3) {
+        edge = edge.next(up: up)
+        // An old calibration without gravity can't tell, so it stays as it is.
+        let new = !calibration.isCalibrated ? edge : calibration.up.map { turn.next(up: up, reference: $0) } ?? .top
+        guard new != turn else { return }
+        turn = new
+        updateCorrector()
     }
 
     public func use(_ face: FaceProfile?) { self.face = face }
@@ -192,6 +212,9 @@ public actor TrackingEngine {
         assumeIsolated { $0.process(frame) }
     }
 
+    /// Which edge of the screen is up. Must be called on `queue`.
+    public nonisolated var upEdge: ScreenEdge { assumeIsolated { $0.edge } }
+
     /// Whether anyone needs `ingest(_: BodyJoints)`. Must be called on `queue`.
     public nonisolated var wantsBody: Bool { assumeIsolated { $0.tracksBody } }
 
@@ -206,7 +229,7 @@ public actor TrackingEngine {
         // A detection can finish after the setting was turned off, or before the first frame.
         guard tracksBody, let now = lastFrame?.time else { return }
         bodyTimes.append(now)
-        body.push(settings.mirrorBody ? joints.mirrored : joints, r: calibration.r, at: now)
+        body.push(settings.mirrorBody ? joints.mirrored : joints, r: corrector.calibration.r, at: now)
     }
 
     private func upperBody(at now: TimeInterval) -> UpperBody? {
@@ -236,6 +259,7 @@ public actor TrackingEngine {
             frame.blendShapes = last.blendShapes
         }
         lastFrame = frame
+        followTurn(frame.up)
         frameTimes.append(frame.time)
         frameTimes.removeAll { $0 < frame.time - 1 }
         if frame.faceFound {
@@ -307,7 +331,7 @@ public actor TrackingEngine {
     }
 
     private func snapshot(_ frame: TrackingFrame, _ output: OutputFrame) -> EngineSnapshot {
-        let neutral = calibration.isCalibrated ? calibration.p0 : averagePosition ?? frame.position
+        let neutral = calibration.isCalibrated ? corrector.calibration.p0 : averagePosition ?? frame.position
         let progress: CalibrationProgress? =
             switch running {
             case nil: nil
@@ -319,8 +343,8 @@ public actor TrackingEngine {
             faceFound: frame.faceFound,
             framesPerSecond: Double(frameTimes.count),
             rawPosition: frame.position,
-            rawRotation: Euler(frame.rotation),
-            rawOffset: HeadFrame.straightOn * (frame.position - neutral),
+            rawRotation: Euler(Quat(edge.upright) * frame.rotation),
+            rawOffset: HeadFrame.straightOn * edge.upright * (frame.position - neutral),
             correctedOffset: calibration.isCalibrated ? output.pose.userPosition : nil,
             rotation: Euler(output.pose.rotation),
             rawShapes: frame.blendShapes,

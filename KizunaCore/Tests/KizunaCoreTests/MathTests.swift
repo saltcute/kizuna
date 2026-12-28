@@ -19,6 +19,23 @@ struct MathTests {
         (Vec3(-0.04, 0.01, -0.02), Euler(yaw: -35, pitch: 15, roll: -12)),
     ]
 
+    /// A calibrated phone is turned in its place: the same movement still gives the same result.
+    @Test(arguments: [90.0, -90, 180]) func turningThePhoneKeepsTheCalibration(roll: Double) throws {
+        let before = Rig(yaw: 30, pitch: 12), after = Rig(yaw: 30, pitch: 12, roll: roll)
+        let calibration = PhoneCalibration(r: before.r, p0: before.rest, h0: before.h0, up: before.up)
+        let edge = ScreenEdge.top.next(up: after.up, reference: before.up)
+        #expect(edge != .top)
+        let turned = calibration.turned(edge)
+        expectClose(try #require(turned.up), after.up, 1e-9)
+        #expect(turned.r.isRotation())
+        // `Rig` keeps the camera's own offset fixed to the phone, so compare from the turned rest point.
+        let user = Vec3(0.05, 0.02, 0.1), turn = Euler(yaw: 20, pitch: -5).quaternion
+        let pose = Corrector(turned).correct(
+            position: after.r.transpose * user + turned.p0, rotation: after.rotation(turn))
+        expectClose(pose.userPosition, user, 1e-9)
+        expectClose(pose.rotation, Corrector(calibration).correct(position: before.position(user), rotation: before.rotation(turn)).rotation, 1e-6)
+    }
+
     /// Includes rolled phones (landscape on a stand), which gravity makes possible from one lean.
     @Test(arguments: [
         Euler(yaw: 30), Euler(yaw: -45), Euler(pitch: 15), Euler(yaw: 30, pitch: 15),

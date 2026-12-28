@@ -152,13 +152,13 @@ struct BodyTests {
     }
 
     @Test func theScreenEdgeFollowsGravity() {
-        #expect(ScreenEdge(up: Vec3(0.1, 0.9, 0.3)) == .top)
-        #expect(ScreenEdge(up: Vec3(0.9, 0.2, 0.3)) == .right)
-        #expect(ScreenEdge(up: Vec3(-0.9, 0.2, 0.3)) == .left)
-        #expect(ScreenEdge(up: Vec3(0, -1, 0)) == .bottom)
+        #expect(ScreenEdge.top.next(up: Vec3(0.1, 0.9, 0.3)) == .top)
+        #expect(ScreenEdge.top.next(up: Vec3(0.9, 0.2, 0.3)) == .right)
+        #expect(ScreenEdge.top.next(up: Vec3(-0.9, 0.2, 0.3)) == .left)
+        #expect(ScreenEdge.top.next(up: Vec3(0, -1, 0)) == .bottom)
         for edge in ScreenEdge.allCases {
             // Up in the upright picture is that edge; the user is on the far side of the camera's axis.
-            #expect(ScreenEdge(up: edge.canonical(Vec3(0, 1, 0))) == edge)
+            #expect(ScreenEdge.top.next(up: edge.canonical(Vec3(0, 1, 0))) == edge)
             #expect(edge.canonical(Vec3(0, 0, -1)) == Vec3(0, 0, 1))
         }
         // The user's left is on the right of a picture that isn't mirrored, and on the left of the screen.

@@ -50,6 +50,16 @@ public struct PhoneCalibration: Equatable, Sendable {
     /// An uncalibrated placement has no rest point.
     public var isCalibrated: Bool { simd_length(p0) > 0 }
 
+    /// The same calibration after the phone was turned in its place, so that `edge` is where the top
+    /// was. For a real calibration only nearly right, because the camera isn't in the middle of the
+    /// phone; without one, it keeps the passthrough upright in landscape.
+    public func turned(_ edge: ScreenEdge) -> PhoneCalibration {
+        guard edge != .top else { return self }
+        let t = edge.upright.transpose
+        return PhoneCalibration(
+            r: r * t.transpose, p0: t * p0, h0: (Quat(t) * h0).normalized, turnAxis: turnAxis, up: up.map { t * $0 })
+    }
+
     /// Where the phone stands as the user sees it, degrees: to their left (negative = right) and
     /// above their head (negative = below).
     public var phoneDirection: (left: Double, above: Double) {

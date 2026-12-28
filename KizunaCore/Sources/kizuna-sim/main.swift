@@ -7,8 +7,9 @@ import simd
 let usage = """
     Try Kizuna's protocols without a phone or a receiving app.
 
-      kizuna-sim send [--yaw 30] [--pitch 12] [--vts-port 21412] [--vmc host:port] [--upper-body] [--calibrate] [--seconds n]
+      kizuna-sim send [--yaw 30] [--pitch 12] [--vts-port 21412] [--vmc host:port] [--landscape] [--upper-body] [--calibrate] [--seconds n]
           Act as the app, with a made-up face in front of a phone that stands off to one side.
+          --landscape turns that phone on its side.
           --upper-body also sends made-up arms over VMC.
 
       kizuna-sim receive [--phone ip] [--vts-port 21412] [--vmc-port 39539] [--seconds n]
@@ -30,7 +31,7 @@ var index = 1
 while arguments.first != "pose" && index < arguments.count {
     let name = arguments[index]
     guard name.hasPrefix("--") else { fail("Unexpected “\(name)”.\n\n\(usage)") }
-    if name == "--calibrate" || name == "--upper-body" {
+    if ["--calibrate", "--upper-body", "--landscape"].contains(name) {
         options[name] = ""
         index += 1
     } else {
@@ -70,7 +71,7 @@ case "send":
     settings.calibration.startDelay = 3
     let engine = TrackingEngine(settings: settings)
     await engine.start()
-    await engine.startSyntheticFace(SyntheticFace(phone: Euler(yaw: number("--yaw", 30), pitch: number("--pitch", 12))))
+    await engine.startSyntheticFace(SyntheticFace(phone: Euler(yaw: number("--yaw", 30), pitch: number("--pitch", 12), roll: options["--landscape"] == nil ? 0 : 90)))
     print("Answering VTube Studio requests on UDP \(settings.vts.port).")
 
     Task {

@@ -69,6 +69,21 @@ struct EngineTests {
         await engine.stop()
     }
 
+    /// Without a calibration, landscape must look the same as portrait: upright.
+    @Test(arguments: [0.0, 90, -90, 180]) func anUncalibratedHeadIsUprightInLandscape(roll: Double) async throws {
+        let engine = TrackingEngine()
+        // Straight ahead but turned on its side. The synthetic user keeps still when asked to.
+        var user = SyntheticFace(phone: Euler(roll: roll))
+        user.perform(.still)
+        await engine.startSyntheticFace(user)
+        for await s in engine.snapshots where s.time > 0 && s.framesPerSecond > 20 {
+            expectClose(s.rotation.quaternion, .identity, 0.02)
+            expectClose(s.rawRotation.quaternion, .identity, 0.02)
+            break
+        }
+        await engine.stop()
+    }
+
     /// Turning it on and off while running; receivers keep the last pose, so the arms go down first.
     @Test(.timeLimit(.minutes(1))) func theUpperBodyIsOptional() async throws {
         let receiver = try Receiver()
