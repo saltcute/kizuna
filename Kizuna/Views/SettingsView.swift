@@ -8,14 +8,19 @@ struct SettingsView: View {
     @FocusState private var focus: Field?
     @State private var asksToForgetFace = false
 
-    private enum Field { case host, vmcPort, vtsPort }
+    private enum Field { case host, vmcPort, vtsPort, bodyRate }
 
     var body: some View {
         @Bindable var model = model
         NavigationStack {
             Form {
                 vtsSection($model.settings.vts)
-                vmcSection($model.settings.vmc)
+                vmcSection($model.settings.vmc, $model.settings.bodyRate)
+                Section {
+                    Toggle("Mirror tracking", isOn: $model.settings.mirrorTracking)
+                } footer: {
+                    Text("The avatar moves like your reflection: raise your left arm and it raises its right one. The Track and Blendshapes tabs keep showing your real sides.")
+                }
                 positionSection($model.settings)
                 faceSection($model.settings.calibration)
                 Section {
@@ -59,7 +64,7 @@ struct SettingsView: View {
         }
     }
 
-    private func vmcSection(_ vmc: Binding<VMCSettings>) -> some View {
+    private func vmcSection(_ vmc: Binding<VMCSettings>, _ bodyRate: Binding<Int>) -> some View {
         Section {
             Toggle("Send VMC protocol", isOn: vmc.enabled)
             if vmc.wrappedValue.enabled {
@@ -85,12 +90,16 @@ struct SettingsView: View {
                 }
                 Toggle("Send eye bones", isOn: vmc.eyeBones)
                 Toggle("Track upper body", isOn: vmc.upperBody)
+                if vmc.wrappedValue.upperBody {
+                    Toggle("Track hands and fingers", isOn: vmc.hands)
+                    BodyRateRow(rate: bodyRate, focus: $focus, field: .bodyRate)
+                }
             }
         } header: {
             Text("VMC protocol")
         } footer: {
             if vmc.wrappedValue.enabled {
-                Text("The names must match your model. Leaning needs a position calibration. Eye bones are for models whose eyes don't follow the eyeLook blendshapes.\n\nUpper body adds your arms and the turn of your torso, but not hands or fingers. It is experimental and uses more battery. Place the phone so that it sees your elbows; arms it can't see hang down.")
+                Text("The names must match your model. Leaning needs a position calibration. Eye bones are for models whose eyes don't follow the eyeLook blendshapes.\n\nUpper body adds your arms, the turn of your torso, and your hands and fingers. It is experimental and uses more battery. Place the phone so that it sees your elbows and hands; what it can't see comes to rest.\n\nThe body tracking rate is an upper limit. The phone may not reach it, and slows down when it gets hot. The Track tab shows the real rate.")
             }
         }
     }
@@ -133,6 +142,69 @@ struct SettingsView: View {
                 .keyboardType(.numberPad)
                 .focused($focus, equals: field)
         }
+    }
+}
+
+/// A slider for the usual rates, and a field for any other.
+private struct BodyRateRow<Field: Hashable>: View {
+    private static var stops: [Int] { [15, 30, 60] }
+
+    @Binding var rate: Int
+    var focus: FocusState<Field?>.Binding
+    var field: Field
+    /// Applied when editing ends, or typing "30" would pass through 3.
+    @State private var typed = 0
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("Body tracking rate")
+            HStack {
+                // The stops are evenly spaced, though the rates aren't.
+                Slider(value: stop, in: 0...Double(Self.stops.count - 1), step: 1) {
+                    Text("Body tracking rate")
+                } minimumValueLabel: {
+                    Text("15")
+                } maximumValueLabel: {
+                    Text("60")
+                }
+                .accessibilityValue("\(rate) fps")
+                TextField("5–60", value: $typed, format: .number)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .keyboardType(.numberPad)
+                    .focused(focus, equals: field)
+                    .frame(width: 60)
+                    .accessibilityLabel("Body tracking frames per second")
+                    .onSubmit(commit)
+                Text("fps").foregroundStyle(.secondary)
+            }
+            .monospacedDigit()
+        }
+        .onAppear { typed = rate }
+        .onDisappear(perform: commit)
+        .onChange(of: rate) { typed = rate }
+        .onChange(of: focus.wrappedValue) { old, new in
+            if old == field { commit() }
+            // So that typing replaces the number.
+            if new == field {
+                Task { UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil) }
+            }
+        }
+    }
+
+    private var stop: Binding<Double> {
+        Binding {
+            // The nearest stop, when another rate was typed.
+            Double(Self.stops.indices.min { abs(Self.stops[$0] - rate) < abs(Self.stops[$1] - rate) } ?? 0)
+        } set: {
+            rate = Self.stops[Int($0.rounded())]
+        }
+    }
+
+    private func commit() {
+        guard typed != rate else { return }
+        rate = min(max(typed, Settings.bodyRates.lowerBound), Settings.bodyRates.upperBound)
+        typed = rate
     }
 }
 

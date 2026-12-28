@@ -1,7 +1,7 @@
 import ARKit
 import KizunaCore
 
-/// Looks for the arms in the face tracking's camera pictures, on a queue of its own: a detection takes
+/// Looks for the arms and hands in the face tracking's camera pictures, on a queue of its own: a detection takes
 /// longer than a frame, and the face must not wait for it. Everything but `detector` is confined to
 /// the engine's queue.
 final class BodyTracker: @unchecked Sendable {
@@ -10,33 +10,47 @@ final class BodyTracker: @unchecked Sendable {
     /// Only touched on `queue`.
     private let detector = BodyDetector()
     private var isBusy = false
-    private var notBefore: TimeInterval = 0
+    /// The newest picture that came during a detection. Without it, one that takes just longer than a
+    /// frame would halve the rate.
+    private var waiting: CVPixelBuffer?
+    private var limiter = RateLimiter()
 
     init(engine: TrackingEngine) { self.engine = engine }
 
     /// Call for every frame, after the engine got its face.
     func offer(_ frame: ARFrame) {
-        guard engine.wantsBody, !isBusy, frame.timestamp >= notBefore, let interval = Self.interval else { return }
-        isBusy = true
-        notBefore = frame.timestamp + interval
+        guard engine.wantsBody, let ceiling = Self.ceiling else {
+            waiting = nil
+            return
+        }
+        guard limiter.take(frame.timestamp, perSecond: min(engine.bodyRate, ceiling)) else { return }
         // Only the picture, not the frame: ARKit stops delivering when too many frames are held.
-        nonisolated(unsafe) let image = frame.capturedImage
-        queue.async { [self, upEdge = engine.upEdge] in
+        if isBusy { waiting = frame.capturedImage } else { detect(frame.capturedImage) }
+    }
+
+    private func detect(_ picture: CVPixelBuffer) {
+        isBusy = true
+        nonisolated(unsafe) let image = picture
+        queue.async { [self, upEdge = engine.upEdge, hands = engine.wantsHands] in
             // A failed detection counts as seeing nothing.
-            let joints = (try? detector.joints(in: image, upEdge: upEdge)) ?? BodyJoints()
+            let joints = (try? detector.joints(in: image, upEdge: upEdge, hands: hands)) ?? BodyJoints()
             engine.queue.async { [self] in
                 isBusy = false
                 engine.ingest(joints)
+                if let next = waiting {
+                    waiting = nil
+                    detect(next)
+                }
             }
         }
     }
 
-    /// Seconds between detections, or nil to pause them. The face matters more, so the arms give way
+    /// The most detections per second, or nil to pause them. The face matters more, so the arms give way
     /// before iOS slows everything down.
-    private static var interval: TimeInterval? {
+    private static var ceiling: Double? {
         switch ProcessInfo.processInfo.thermalState {
-        case .nominal, .fair: 1.0 / 20
-        case .serious: 1.0 / 5
+        case .nominal, .fair: 60
+        case .serious: 5
         default: nil
         }
     }

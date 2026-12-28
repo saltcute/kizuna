@@ -38,7 +38,12 @@ struct TrackView: View {
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
-                if let body = s.body { BodyRow(status: body) }
+                if let body = s.body {
+                    BodyRow(part: "arm", left: body.leftArm, right: body.rightArm, rate: body.detectionsPerSecond)
+                    if let left = body.leftHand, let right = body.rightHand {
+                        BodyRow(part: "hand", left: left, right: right, rate: nil)
+                    }
+                }
             } else {
                 Label("Starting the camera…", systemImage: "camera")
                     .foregroundStyle(.secondary)
@@ -115,29 +120,34 @@ struct TrackView: View {
 }
 
 private struct BodyRow: View {
-    var status: BodyStatus
+    var part: String
+    var left: Bool
+    var right: Bool
+    var rate: Double?
 
     var body: some View {
         HStack {
             Label {
                 Text(text)
             } icon: {
-                Image(systemName: status.leftArm || status.rightArm ? "checkmark.circle.fill" : "questionmark.circle")
-                    .foregroundStyle(status.leftArm || status.rightArm ? .green : .secondary)
+                Image(systemName: left || right ? "checkmark.circle.fill" : "questionmark.circle")
+                    .foregroundStyle(left || right ? .green : .secondary)
             }
             Spacer()
-            Text("\(Int(status.detectionsPerSecond)) fps")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            if let rate {
+                Text("\(Int(rate)) fps")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
     private var text: String {
-        switch (status.leftArm, status.rightArm) {
-        case (true, true): "Tracking both arms"
-        case (true, false): "Tracking your left arm"
-        case (false, true): "Tracking your right arm"
-        case (false, false): "No arms in view"
+        switch (left, right) {
+        case (true, true): "Tracking both \(part)s"
+        case (true, false): "Tracking your left \(part)"
+        case (false, true): "Tracking your right \(part)"
+        case (false, false): "No \(part)s in view"
         }
     }
 }

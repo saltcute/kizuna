@@ -44,15 +44,28 @@ final class CalibrationUITests: XCTestCase {
 
     func testUpperBodyIsOptional() {
         XCTAssert(app.buttons["Calibrate position"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Tracking both arms"].exists)
         app.tabBars.buttons["Settings"].tap()
         set("Send VMC protocol", on: true)
+        // Settings are kept between runs, also by one that failed halfway.
+        set("Track upper body", on: false)
+        app.tabBars.buttons["Track"].tap()
+        XCTAssert(app.staticTexts["Tracking both arms"].waitForNonExistence(timeout: 5))
+        app.tabBars.buttons["Settings"].tap()
         set("Track upper body", on: true)
+        let slider = app.sliders["Body tracking rate"].firstMatch, field = app.textFields["Body tracking frames per second"]
+        slider.adjust(toNormalizedSliderPosition: 1)
+        XCTAssertEqual(field.value as? String, "60")
+        type("99", into: field)
+        XCTAssertEqual(field.value as? String, "60")
+        type("7", into: field)
+        XCTAssertEqual(slider.value as? String, "7 fps")
         snapshot("upper-body-settings")
+        slider.adjust(toNormalizedSliderPosition: 0.5)
+        XCTAssertEqual(field.value as? String, "30")
         app.tabBars.buttons["Track"].tap()
         XCTAssert(app.staticTexts["Tracking both arms"].waitForExistence(timeout: 5))
+        XCTAssert(app.staticTexts["Tracking your left hand"].waitForExistence(timeout: 5))
         snapshot("upper-body")
-        // Settings are kept between runs.
         app.tabBars.buttons["Settings"].tap()
         set("Track upper body", on: false)
         set("Send VMC protocol", on: false)
@@ -88,6 +101,14 @@ final class CalibrationUITests: XCTestCase {
         // The row is the switch for accessibility, but only its knob reacts.
         if (toggle.value as? String == "1") != on { toggle.switches.firstMatch.tap() }
         XCTAssertEqual(toggle.value as? String, on ? "1" : "0")
+    }
+
+    private func type(_ text: String, into field: XCUIElement) {
+        field.tap()
+        // The old number gets selected.
+        XCTAssert(app.menuItems.firstMatch.waitForExistence(timeout: 2) || app.keyboards.firstMatch.exists)
+        field.typeText(text)
+        app.buttons["Done"].tap()
     }
 
     private func snapshot(_ name: String) {
