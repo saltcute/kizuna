@@ -47,7 +47,7 @@ struct VTSPeers {
 /// Answers `iOSTrackingDataRequest`s like the VTube Studio iPhone app and streams to whoever asked.
 /// Confined to the engine's queue.
 final class VTSSender {
-    private let settings: VTSSettings
+    var settings: VTSSettings
     private let socket: UDPSocket
     private var peers = VTSPeers()
     private(set) var status = OutputStatus()
@@ -55,12 +55,12 @@ final class VTSSender {
     /// `onRequest` runs on `queue`; pass what it gets to `receive`.
     init(
         settings: VTSSettings, queue: DispatchQueue, onRequest: @escaping @Sendable (Data, Endpoint) -> Void
-    ) throws {
+    ) throws(SocketError) {
         self.settings = settings
         socket = try UDPSocket(port: settings.port, queue: queue, onReceive: onRequest)
     }
 
-    var port: UInt16 { socket.localPort }
+    func close(_ done: @escaping @Sendable () -> Void) { socket.close(done) }
 
     func receive(_ data: Data, from sender: Endpoint, at now: TimeInterval) {
         guard let request = VTS.Request(data) else { return }
@@ -80,12 +80,12 @@ final class VTSSender {
 
 /// Streams VMC to a fixed address. Confined to the engine's queue.
 final class VMCSender {
-    private let settings: VMCSettings
+    var settings: VMCSettings
     private let destination: Endpoint
     private let socket: UDPSocket
     private(set) var status: OutputStatus
 
-    init(settings: VMCSettings, destination: Endpoint, queue: DispatchQueue) throws {
+    init(settings: VMCSettings, destination: Endpoint, queue: DispatchQueue) throws(SocketError) {
         self.settings = settings
         self.destination = destination
         socket = try UDPSocket(port: 0, queue: queue)

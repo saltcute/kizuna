@@ -64,9 +64,12 @@ public struct SocketError: Error, Equatable, Sendable, CustomStringConvertible {
 final class UDPSocket {
     private let fd: Int32
     private let source: DispatchSourceRead?
+    private let closed = DispatchGroup()
 
     /// Port 0 picks a free one. `onReceive` runs on `queue`.
-    init(port: UInt16, queue: DispatchQueue, onReceive: (@Sendable (Data, Endpoint) -> Void)? = nil) throws {
+    init(port: UInt16, queue: DispatchQueue, onReceive: (@Sendable (Data, Endpoint) -> Void)? = nil)
+        throws(SocketError)
+    {
         let fd = socket(AF_INET, SOCK_DGRAM, 0)
         guard fd >= 0 else { throw SocketError(code: errno) }
         var local = sockaddr_in()
@@ -81,7 +84,7 @@ final class UDPSocket {
         }
         guard bound == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else {
             let code = errno
-            close(fd)
+            Darwin.close(fd)
             throw SocketError(code: code)
         }
         self.fd = fd
@@ -94,13 +97,23 @@ final class UDPSocket {
             while let (data, from) = Self.receive(fd) { onReceive(data, from) }
         }
         // The descriptor may only be closed once the source is done with it.
-        source.setCancelHandler { close(fd) }
+        closed.enter()
+        source.setCancelHandler { [closed] in
+            Darwin.close(fd)
+            closed.leave()
+        }
         source.activate()
         self.source = source
     }
 
     deinit {
-        if let source { source.cancel() } else { close(fd) }
+        if let source { source.cancel() } else { Darwin.close(fd) }
+    }
+
+    /// Stop receiving. `done` runs, on any thread, once the port is free again.
+    func close(_ done: @escaping @Sendable () -> Void) {
+        source?.cancel()
+        closed.notify(queue: .global(), execute: done)
     }
 
     var localPort: UInt16 {
