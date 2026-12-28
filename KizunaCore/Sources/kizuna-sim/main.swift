@@ -60,7 +60,7 @@ case "send":
         settings.vmc.host = String(parts[0])
         settings.vmc.port = port
     }
-    settings.calibration.startDelay = 1
+    settings.calibration.startDelay = 3
     let engine = TrackingEngine(settings: settings)
     await engine.start()
     await engine.startSyntheticFace(SyntheticFace(phone: Euler(yaw: number("--yaw", 30), pitch: number("--pitch", 12))))
