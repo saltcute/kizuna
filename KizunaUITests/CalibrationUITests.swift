@@ -73,6 +73,22 @@ final class CalibrationUITests: XCTestCase {
         XCTAssert(app.staticTexts["Tracking both arms"].waitForNonExistence(timeout: 5))
     }
 
+    func testPhoneAddress() {
+        app.tabBars.buttons["Settings"].tap()
+        set("Send VTube Studio protocol", on: true)
+        XCTAssert(app.staticTexts["VTube Studio Compatible Output"].exists)
+        let field = app.textFields["IP address"]
+        XCTAssert(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(field.isEnabled)
+        snapshot("address")
+        // Depends on the Mac's networks.
+        let all = app.buttons["Show all IP addresses"]
+        guard all.exists else { return }
+        all.tap()
+        XCTAssert(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ': ' AND label CONTAINS '.'")).firstMatch.waitForExistence(timeout: 5))
+        snapshot("addresses")
+    }
+
     func testLimitedBodyWarning() {
         app.terminate()
         app.launchArguments = ["-limitedBody", "YES"]

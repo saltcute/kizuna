@@ -53,7 +53,9 @@ final class AppModel {
     /// Why the camera isn't tracking.
     private(set) var cameraProblem: String?
     private(set) var saveProblem: String?
-    private(set) var phoneAddress: String?
+    private(set) var phoneAddresses: [LocalAddress.Entry] = []
+    /// The Wi-Fi address, which the user types into the PC app.
+    var phoneAddress: String? { phoneAddresses.first { $0.interface == "en0" }?.address }
     /// Shows the warning that this phone can only track the body roughly.
     var warnsOfLimitedBody = false
 
@@ -91,7 +93,7 @@ final class AppModel {
             for await event in engine.events { self?.handle(event) }
         }
         Task { [weak self] in
-            for await _ in NWPathMonitor() { self?.phoneAddress = LocalAddress.wifi() }
+            for await _ in NWPathMonitor() { self?.phoneAddresses = LocalAddress.all() }
         }
     }
 
@@ -132,7 +134,7 @@ final class AppModel {
         isRunning = true
         // The phone sits on a stand untouched for hours.
         UIApplication.shared.isIdleTimerDisabled = true
-        phoneAddress = LocalAddress.wifi()
+        phoneAddresses = LocalAddress.all()
         LocalAddress.askForAccess()
         inOrder { [engine, camera] in
             await engine.start()

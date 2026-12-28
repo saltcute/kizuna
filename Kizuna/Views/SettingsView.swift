@@ -52,15 +52,14 @@ struct SettingsView: View {
         Section {
             Toggle("Send VTube Studio protocol", isOn: vts.enabled)
             if vts.wrappedValue.enabled {
+                AddressRow(addresses: model.phoneAddresses, current: model.phoneAddress)
                 portField("Port", vts.port, .vtsPort)
                 Stepper(
                     "Position scale: \(vts.wrappedValue.positionScale.formatted(.number.precision(.fractionLength(1))))",
                     value: vts.positionScale, in: 0.1...5, step: 0.1)
             }
         } header: {
-            Text("VTube Studio protocol")
-        } footer: {
-            Text("Works like the VTube Studio iPhone app for PC apps that can use it as a tracker, such as VNyan. Close VTube Studio on this phone first.")
+            Text("VTube Studio Compatible Output").textCase(nil)
         }
     }
 
@@ -100,10 +99,10 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Text("VMC protocol")
+            Text("VMC Output").textCase(nil)
         } footer: {
             if vmc.wrappedValue.enabled {
-                Text("The names must match your model. Moving and leaning need a position calibration. At 100% the whole avatar moves with you; at 0% it stays in place and only leans. With Track upper body on, Kizuna tells leaning from moving by your shoulders, and uses this only when it can't see them. Eye bones are for models whose eyes don't follow the eyeLook blendshapes.\n\nUpper body adds your arms, the turn of your torso, and your hands and fingers. It is experimental and uses more battery. Place the phone so that it sees your elbows and hands; what it can't see comes to rest.\n\nThe body tracking rate is an upper limit. The phone may not reach it, and slows down when it gets hot. The Track tab shows the real rate.")
+                Text("Upper body tracking is experimental and uses more battery.")
             }
         }
     }
@@ -120,14 +119,14 @@ struct SettingsView: View {
             Toggle("Speak the instructions", isOn: settings.speakPrompts)
             Toggle("Close your eyes for 2 s to calibrate", isOn: settings.eyesClosedGesture)
         } header: {
-            Text("Position calibration")
+            Text("Position calibration").textCase(nil)
         } footer: {
             Text("If the avatar looks down as you lean toward the monitor, lower the pitch. About −2° is typical.")
         }
     }
 
     private func faceSection(_ calibration: Binding<CalibrationSettings>) -> some View {
-        Section("Face calibration") {
+        Section {
             Toggle("Use the face calibration", isOn: calibration.applyFaceProfile)
             Toggle("Measure wide-open eyes", isOn: calibration.measureEyesWide)
             if model.face != nil {
@@ -136,6 +135,8 @@ struct SettingsView: View {
                         Button("Delete", role: .destructive) { model.forgetFace() }
                     }
             }
+        } header: {
+            Text("Face calibration").textCase(nil)
         }
     }
 
@@ -145,6 +146,35 @@ struct SettingsView: View {
                 .multilineTextAlignment(.trailing)
                 .keyboardType(.numberPad)
                 .focused($focus, equals: field)
+        }
+    }
+}
+
+/// The phone's address, to type into the PC app. Tapping it lists the others, if there are any.
+private struct AddressRow: View {
+    var addresses: [LocalAddress.Entry]
+    var current: String?
+
+    var body: some View {
+        LabeledContent("IP address") {
+            TextField("Not on Wi-Fi", text: .constant(current ?? ""))
+                .multilineTextAlignment(.trailing)
+                .disabled(true)
+                .foregroundStyle(.secondary)
+        }
+        .overlay {
+            if addresses.count > 1 || (current == nil && !addresses.isEmpty) {
+                // On top, because a disabled field takes no taps.
+                Menu {
+                    // Buttons, because a menu greys out plain text.
+                    ForEach(addresses, id: \.self) { entry in
+                        Button("\(entry.network): \(entry.address)") { UIPasteboard.general.string = entry.address }
+                    }
+                } label: {
+                    Color.clear.contentShape(Rectangle())
+                }
+                .accessibilityLabel("Show all IP addresses")
+            }
         }
     }
 }
@@ -218,13 +248,13 @@ private struct FlipsView: View {
     var body: some View {
         @Bindable var model = model
         Form {
-            section("VTube Studio protocol", $model.settings.vts.flips, "The numbers here look right, but the avatar goes the wrong way.")
-            section("VMC protocol", $model.settings.vmc.flips, nil)
+            section("VTube Studio Compatible Output", $model.settings.vts.flips, "The numbers here look right, but the avatar goes the wrong way.")
+            section("VMC Output", $model.settings.vmc.flips, nil)
             section("Camera", $model.settings.inputFlips, "The movement plot itself goes the wrong way. Calibrate again after changing these.")
             Section {
                 Toggle("Swap left and right arms", isOn: $model.settings.mirrorBody)
             } header: {
-                Text("Upper body")
+                Text("Upper body").textCase(nil)
             } footer: {
                 Text("If the avatar raises the wrong arm.")
             }
@@ -242,7 +272,7 @@ private struct FlipsView: View {
             Toggle("Rise / sink", isOn: flips.posY)
             Toggle("Lean forward / back", isOn: flips.posZ)
         } header: {
-            Text(title)
+            Text(title).textCase(nil)
         } footer: {
             if let footer { Text(footer) }
         }

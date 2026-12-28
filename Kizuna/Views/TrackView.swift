@@ -76,10 +76,10 @@ struct TrackView: View {
     private var outputSection: some View {
         Section("Send to PC") {
             if model.settings.vts.enabled {
-                OutputRow(name: "VTube Studio protocol", status: model.snapshot?.vts, waiting: vtsHint)
+                OutputRow(name: "VTube Studio Compatible Output", status: model.snapshot?.vts, waiting: vtsHint)
             }
             if model.settings.vmc.enabled {
-                OutputRow(name: "VMC protocol", status: model.snapshot?.vmc, waiting: "Starting…")
+                OutputRow(name: "VMC Output", status: model.snapshot?.vmc, waiting: "Starting…")
             }
             if !model.settings.vts.enabled && !model.settings.vmc.enabled {
                 Text("Both outputs are off. Turn one on in Settings.")

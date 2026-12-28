@@ -2,21 +2,40 @@ import Darwin
 import Foundation
 
 enum LocalAddress {
-    /// The phone's Wi-Fi address, which the user types into the PC app.
-    static func wifi() -> String? {
+    struct Entry: Hashable {
+        /// Of the network interface, such as "en0".
+        var interface: String
+        var address: String
+
+        /// Apple documents no names; these are what iPhones use.
+        var network: String {
+            switch interface {
+            case "en0": "Wi-Fi"
+            case let i where i.hasPrefix("bridge"): "Personal Hotspot"
+            case let i where i.hasPrefix("pdp_ip"): "Cellular"
+            case let i where i.hasPrefix("utun") || i.hasPrefix("ipsec"): "VPN"
+            default: interface
+            }
+        }
+    }
+
+    /// All IPv4 addresses, because Kizuna only talks IPv4. The one for the PC app comes first.
+    static func all() -> [Entry] {
         var list: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&list) == 0 else { return nil }
+        guard getifaddrs(&list) == 0 else { return [] }
         defer { freeifaddrs(list) }
+        var found: [Entry] = []
         for item in sequence(first: list, next: { $0?.pointee.ifa_next }) {
             guard let entry = item?.pointee, let address = entry.ifa_addr,
-                address.pointee.sa_family == UInt8(AF_INET), String(cString: entry.ifa_name) == "en0"
+                address.pointee.sa_family == UInt8(AF_INET), entry.ifa_flags & UInt32(IFF_LOOPBACK) == 0
             else { continue }
             var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
             guard getnameinfo(address, socklen_t(address.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0
             else { continue }
-            return String(decoding: host.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+            let text = String(decoding: host.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+            found.append(Entry(interface: String(cString: entry.ifa_name), address: text))
         }
-        return nil
+        return found.filter { $0.interface == "en0" } + found.filter { $0.interface != "en0" }
     }
 
     /// Bring up iOS's Local Network question now, rather than when the PC first connects and the
