@@ -232,7 +232,17 @@ final class AppModel {
             placements.calibrateActive(capture.calibration, at: .now)
             save(placements, as: "placements")
             trail = []
-            finish(.succeeded("The phone is \(capture.calibration.whereabouts)."))
+            var text = "The phone is \(capture.calibration.whereabouts)."
+            if settings.tracksBody {
+                let shoulders = switch capture.calibration.body {
+                case nil: "\n\nYour shoulders weren't in view, so they aren't calibrated."
+                case let body? where body.shoulderShare == nil:
+                    "\n\nYour shoulders are calibrated, but not how you lean. Next time, lean from the hips and keep the chair still."
+                default: "\n\nYour shoulders and how you lean are calibrated too."
+                }
+                text += shoulders
+            }
+            finish(.succeeded(text))
         case .faceFinished(.success(let profile)):
             face = profile
             save(profile, as: "face")

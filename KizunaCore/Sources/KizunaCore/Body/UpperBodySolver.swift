@@ -143,13 +143,15 @@ public struct UpperBodySolver: Sendable {
 
     public init() {}
 
-    /// `r`: phone frame → user frame, from the calibration.
-    public mutating func push(_ joints: BodyJoints, r: Mat3, at now: TimeInterval) {
+    /// - Parameters:
+    ///   - r: phone frame → user frame, from the calibration.
+    ///   - restTurn: what the detector sees while the torso faces the monitor, degrees.
+    public mutating func push(_ joints: BodyJoints, r: Mat3, restTurn: Double = 0, at now: TimeInterval) {
         let user = { (v: Vec3?) in v.map { r * $0 } }
         let l = user(joints.leftShoulder), rr = user(joints.rightShoulder)
         if joints.torsoTurnIsKnown, let l, let rr, simd_length(SIMD2(l.x - rr.x, l.z - rr.z)) > 0.05 {
             let across = l - rr
-            let degrees = atan2(-across.z, across.x) * radiansToDegrees
+            let degrees = atan2(-across.z, across.x) * radiansToDegrees - restTurn
             turn.target = Quat(angle: max(-Self.maxTurn, min(Self.maxTurn, degrees)) * degreesToRadians, axis: Vec3(0, 1, 0))
             turn.seen = now
         }

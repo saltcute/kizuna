@@ -77,6 +77,7 @@ public actor TrackingEngine {
     private var gesture = EyesClosedGesture()
     private var body = UpperBodySolver()
     private var leaning = LeanEstimator()
+    private var bodyCalibrator = BodyCalibrator()
     /// Still sent for a moment after the upper body is turned off, until the arms are down: receivers
     /// keep the last pose they got.
     private var bodyRestsAt: TimeInterval?
@@ -105,6 +106,7 @@ public actor TrackingEngine {
         self.settings = settings
         self.calibration = calibration
         self.face = face
+        leaning = LeanEstimator(calibration.body)
         corrector = Corrector(calibration, leanPitchPer10cm: settings.calibration.leanPitchPer10cm)
         (events, eventSink) = AsyncStream.makeStream()
         (snapshots, snapshotSink) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
@@ -145,7 +147,7 @@ public actor TrackingEngine {
         turn = calibration.isCalibrated ? .top : edge
         updateCorrector()
         moved = PhoneMovedDetector()
-        leaning = LeanEstimator()
+        leaning = LeanEstimator(calibration.body)
     }
 
     private func updateCorrector() {
@@ -170,6 +172,7 @@ public actor TrackingEngine {
         guard let now = lastFrame?.time else { return }
         let calibrator = HeadCalibrator(settings: settings.calibration, now: now)
         running = .head(calibrator)
+        bodyCalibrator = BodyCalibrator()
         emit(.headStep(calibrator.step))
     }
 
@@ -245,12 +248,19 @@ public actor TrackingEngine {
         // A detection can finish after the setting was turned off, or before the first frame.
         guard tracksBody, let now = lastFrame?.time else { return }
         bodyTimes.append(now)
+        let arms = settings.mirrorBody ? joints.mirrored(edge) : joints
+        if let head, let chest = joints.chest, case .head = running {
+            let flip = { (p: Vec3) in self.settings.inputFlips.apply(position: p) }
+            let across = arms.torsoTurnIsKnown ? arms.leftShoulder.flatMap { l in arms.rightShoulder.map { l - $0 } } : nil
+            bodyCalibrator.push(head: flip(head), chest: flip(chest), across: across, at: now)
+        }
         if let head, let chest = joints.chest, calibration.isCalibrated {
             let c = corrector.calibration
             let user = { (p: Vec3) in c.r * (self.settings.inputFlips.apply(position: p) - c.p0) }
             leaning.push(head: user(head), shoulders: user(chest), at: now)
         }
-        body.push(settings.mirrorBody ? joints.mirrored(edge) : joints, r: corrector.calibration.r, at: now)
+        body.push(
+            arms, r: corrector.calibration.r, restTurn: calibration.body?.torsoTurn ?? 0, at: now)
     }
 
     private func upperBody(at now: TimeInterval) -> UpperBody? {
@@ -321,10 +331,16 @@ public actor TrackingEngine {
             for event in events {
                 switch event {
                 case .step(let step): emit(.headStep(step))
-                case .captured: emit(.captured)
-                case .finished(let result):
+                case .captured(let step):
+                    bodyCalibrator.captured(step, at: frame.time)
+                    emit(.captured)
+                case .finished(var result):
                     running = nil
-                    if case .success(let capture) = result { use(capture.calibration) }
+                    if case .success(var capture) = result {
+                        capture.calibration.body = bodyCalibrator.result(r: capture.calibration.r)
+                        use(capture.calibration)
+                        result = .success(capture)
+                    }
                     emit(.headFinished(result))
                 }
             }

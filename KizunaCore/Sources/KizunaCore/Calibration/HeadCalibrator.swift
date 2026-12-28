@@ -13,7 +13,7 @@ public struct HeadCalibrator: Sendable {
             switch self {
             case .getReady: "Sit normally and look at your monitor."
             case .rest: "Hold still."
-            case .lean: "Lean straight toward your monitor, and hold."
+            case .lean: "Lean from your hips straight toward your monitor, and hold. Keep your chair still."
             case .turn: "Sit back. Then slowly turn your head left and right, with your chin level."
             }
         }

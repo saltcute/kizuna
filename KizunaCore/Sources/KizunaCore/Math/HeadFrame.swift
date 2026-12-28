@@ -35,8 +35,11 @@ public struct PhoneCalibration: Equatable, Sendable {
     /// Which way was up (against gravity, phone frame) during the calibration. A different value
     /// later means the phone was tilted since.
     public var up: Vec3?
+    /// Nil if the shoulders weren't measured.
+    public var body: BodyCalibration?
 
-    public init(r: Mat3, p0: Vec3, h0: Quat, turnAxis: Vec3? = nil, up: Vec3? = nil) {
+    public init(r: Mat3, p0: Vec3, h0: Quat, turnAxis: Vec3? = nil, up: Vec3? = nil, body: BodyCalibration? = nil) {
+        self.body = body
         self.r = r
         self.p0 = p0
         self.h0 = h0
@@ -57,7 +60,8 @@ public struct PhoneCalibration: Equatable, Sendable {
         guard edge != .top else { return self }
         let t = edge.upright.transpose
         return PhoneCalibration(
-            r: r * t.transpose, p0: t * p0, h0: (Quat(t) * h0).normalized, turnAxis: turnAxis, up: up.map { t * $0 })
+            r: r * t.transpose, p0: t * p0, h0: (Quat(t) * h0).normalized, turnAxis: turnAxis, up: up.map { t * $0 },
+            body: body)
     }
 
     /// Where the phone stands as the user sees it, degrees: to their left (negative = right) and
@@ -164,7 +168,7 @@ public struct Corrector: Sendable {
 
 // Stored in the reference repo's JSON shape: R row by row, quaternions as [x, y, z, w].
 extension PhoneCalibration: Codable {
-    enum CodingKeys: String, CodingKey { case r = "R", p0, h0, turnAxis, up }
+    enum CodingKeys: String, CodingKey { case r = "R", p0, h0, turnAxis, up, body }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -180,6 +184,7 @@ extension PhoneCalibration: Codable {
         h0 = Quat(vector: try c.decode(SIMD4<Double>.self, forKey: .h0)).normalized
         turnAxis = try c.decodeIfPresent(Vec3.self, forKey: .turnAxis)
         up = try c.decodeIfPresent(Vec3.self, forKey: .up)
+        body = try c.decodeIfPresent(BodyCalibration.self, forKey: .body)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -190,5 +195,6 @@ extension PhoneCalibration: Codable {
         try c.encode(h0.vector, forKey: .h0)
         try c.encodeIfPresent(turnAxis, forKey: .turnAxis)
         try c.encodeIfPresent(up, forKey: .up)
+        try c.encodeIfPresent(body, forKey: .body)
     }
 }

@@ -6,6 +6,9 @@ import simd
 struct LeanEstimator: Sendable {
     /// How far the shoulders go when the head goes 1, leaning: their heights above the hips.
     static let shoulderShare = 0.65
+    private let share: Double
+    /// Seconds in which the neutral gap adapts.
+    private let patience: Double
     /// Go on with the last measurement this long.
     private static let hold: TimeInterval = 1
 
@@ -16,19 +19,25 @@ struct LeanEstimator: Sendable {
     private var value: Vec3?
     private var last: TimeInterval = 0
 
+    init(_ body: BodyCalibration? = nil) {
+        share = body?.shoulderShare ?? Self.shoulderShare
+        neutral = body.map { $0.gap * Vec3(1, 0, 1) }
+        patience = body == nil ? 3 : 30
+    }
+
     /// - Parameters:
     ///   - head: offset from neutral, user frame, when the picture was taken.
     ///   - shoulders: the point between them, relative to the same origin as `head`.
     mutating func push(head: Vec3, shoulders: Vec3, at now: TimeInterval) {
         let gap = (head - shoulders) * Vec3(1, 0, 1)
-        // Learned rather than calibrated: it differs with every chair, and drifts with the posture.
+        // Also learned on the way: it drifts with the posture.
         if simd_length(head * Vec3(1, 0, 1)) < 0.04 {
             let dt = max(0, min(0.2, now - neutralAt))
-            neutral = neutral.map { $0 + (gap - $0) * (1 - exp(-dt / 3)) } ?? gap
+            neutral = neutral.map { $0 + (gap - $0) * (1 - exp(-dt / patience)) } ?? gap
             neutralAt = now
         }
         guard let neutral else { return }
-        let lean = (gap - neutral) / (1 - Self.shoulderShare)
+        let lean = (gap - neutral) / (1 - share)
         // More than anyone leans: a hand in front of the chest, say.
         guard simd_length(lean) < 0.6 else { return }
         measured = (lean, now)

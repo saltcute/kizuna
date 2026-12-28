@@ -96,4 +96,6 @@ The Xcode project uses synchronized folders: new files in `Kizuna/` need no proj
 - **Mirror tracking** is applied last (`OutputFrame.mirrored`), so calibration and the app's own
   screens keep the real sides.
 - **Upper body:** arms, fingers and torso turn over VMC, optional. The reference repo only corrects a head.
+- **Body calibration:** the position calibration also measures the shoulders and the lean when they are
+  in view (`BodyCalibration`). It is optional in the saved file, so older calibrations still load.
 - **Not ported:** two-phone fusion, the web UI, the hotkey and VNyan triggers.

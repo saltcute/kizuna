@@ -1,5 +1,6 @@
 import CoreGraphics
 import CoreVideo
+import Foundation
 import ImageIO
 import Vision
 import simd
@@ -52,6 +53,8 @@ public final class BodyDetector {
     /// Whether the 3D request works on this phone; nil until that is clear.
     public var finds3D: Bool? { has3D ? true : misses >= 30 ? false : nil }
     private var flatArms = FlatArms()
+    private var leftDepth = DepthArms()
+    private var rightDepth = DepthArms()
     private let uses3D: Bool
 
     /// - Parameter uses3D: false works like a phone without the 3D request, for comparison.
@@ -77,7 +80,7 @@ public final class BodyDetector {
         let shape = Shape(upEdge: upEdge, width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image),
                 isTurned: upEdge == .top || upEdge == .bottom)
         var found = try joints(
-            VNImageRequestHandler(cvPixelBuffer: image, orientation: orientation), shape, isMirrored: true, hands: hands)
+            VNImageRequestHandler(cvPixelBuffer: image, orientation: orientation), shape, isMirrored: true, hands: hands, depth: depth)
         found.chest = depth.flatMap { chest($0, shape) }
         return found
     }
@@ -85,10 +88,12 @@ public final class BodyDetector {
     /// An upright photo, as if the phone had taken it standing upright.
     public func joints(in photo: CGImage, hands: Bool = false) throws -> BodyJoints {
         try joints(VNImageRequestHandler(cgImage: photo), Shape(upEdge: .top, width: photo.width, height: photo.height),
-            isMirrored: false, hands: hands)
+            isMirrored: false, hands: hands, depth: nil)
     }
 
-    private func joints(_ handler: VNImageRequestHandler, _ shape: Shape, isMirrored: Bool, hands: Bool) throws -> BodyJoints {
+    private func joints(
+        _ handler: VNImageRequestHandler, _ shape: Shape, isMirrored: Bool, hands: Bool, depth: DepthPicture?
+    ) throws -> BodyJoints {
         if shape != self.shape { pose3D = VNDetectHumanBodyPose3DRequest() }
         self.shape = shape
         do {
@@ -100,13 +105,48 @@ public final class BodyDetector {
         }
         let person = arms(shape)
         var joints = person.joints
-        if hands { addHands(to: &joints, wrists: person.wrists, shape) }
+        if let depth, let seen = person.person { place(&joints, seen, depth, shape) }
+        if hands { addHands(to: &joints, wrists: person.wrists, shape, focal: depth?.focal) }
         return isMirrored ? joints.mirrored(shape.upEdge) : joints
     }
 
-    /// The arms, and where the wrists are in the picture (0–1).
-    private func arms(_ shape: Shape) -> (joints: BodyJoints, wrists: [SIMD2<Double>?]) {
-        let nobody = (BodyJoints(), [SIMD2<Double>?](repeating: nil, count: 2))
+    private struct Arms {
+        var joints: BodyJoints
+        /// Where the wrists are in the picture (0–1), left first.
+        var wrists: [SIMD2<Double>?]
+        var person: VNHumanBodyPoseObservation?
+    }
+
+    /// Corrects the elbows' and wrists' distance with the depth camera.
+    private func place(_ joints: inout BodyJoints, _ person: VNHumanBodyPoseObservation, _ depth: DepthPicture, _ shape: Shape) {
+        func sight(_ name: VNHumanBodyPoseObservation.JointName) -> DepthArms.Sight? {
+            guard let q = seen(name, of: person) else { return nil }
+            let p = (q - SIMD2(0.5, 0.5)) * shape.unit
+            return DepthArms.Sight(ray: p / depth.focal, distance: depth.distance(at: shape.delivered(p)))
+        }
+        let to = shape.upEdge.fromPicture
+        func bone(_ a: Vec3?, _ b: Vec3?) -> Vec3? { a.flatMap { a in b.map { to.transpose * ($0 - a) } } }
+        func arm(
+            _ shoulder: WritableKeyPath<BodyJoints, Vec3?>, _ elbow: WritableKeyPath<BodyJoints, Vec3?>,
+            _ wrist: WritableKeyPath<BodyJoints, Vec3?>, _ names: [VNHumanBodyPoseObservation.JointName],
+            _ solver: inout DepthArms
+        ) {
+            guard let s = joints[keyPath: shoulder], let e = joints[keyPath: elbow] else { return }
+            let w = joints[keyPath: wrist]
+            let bones = solver.bones(
+                sight(names[0]), sight(names[1]), w == nil ? nil : sight(names[2]), guess: (bone(s, e), bone(e, w)),
+                at: ProcessInfo.processInfo.systemUptime)
+            guard let upper = bones.upper else { return }
+            // The shoulders stay where they are, since the torso's turn is better known without depth.
+            joints[keyPath: elbow] = s + to * upper
+            if let w { joints[keyPath: wrist] = s + to * upper + (bones.fore.map { to * $0 } ?? w - e) }
+        }
+        arm(\.leftShoulder, \.leftElbow, \.leftWrist, [.leftShoulder, .leftElbow, .leftWrist], &leftDepth)
+        arm(\.rightShoulder, \.rightElbow, \.rightWrist, [.rightShoulder, .rightElbow, .rightWrist], &rightDepth)
+    }
+
+    private func arms(_ shape: Shape) -> Arms {
+        let nobody = Arms(joints: BodyJoints(), wrists: [nil, nil])
         guard let body = pose3D.results?.first else {
             guard !has3D else { return nobody }
             guard let person = flat(shape) else { return nobody }
@@ -152,7 +192,7 @@ public final class BodyDetector {
             leftShoulder: joint(.leftShoulder, .leftShoulder), leftElbow: joint(.leftElbow, .leftElbow),
             leftWrist: joint(.leftWrist, .leftWrist), rightShoulder: joint(.rightShoulder, .rightShoulder),
             rightElbow: joint(.rightElbow, .rightElbow), rightWrist: joint(.rightWrist, .rightWrist))
-        return (joints, wrists(of: person))
+        return Arms(joints: joints, wrists: wrists(of: person), person: person)
     }
 
     /// Where the shoulders of the nearest person really are, canonical phone frame.
@@ -189,7 +229,7 @@ public final class BodyDetector {
     }
 
     /// The arms of the nearest person, from the 2D request alone.
-    private func flat(_ shape: Shape) -> (joints: BodyJoints, wrists: [SIMD2<Double>?])? {
+    private func flat(_ shape: Shape) -> Arms? {
         func width(_ person: VNHumanBodyPoseObservation) -> Double {
             guard let l = seen(.leftShoulder, of: person), let r = seen(.rightShoulder, of: person) else { return 0 }
             return simd_length((l - r) * shape.unit)
@@ -202,7 +242,7 @@ public final class BodyDetector {
         for key in [\BodyJoints.leftShoulder, \.leftElbow, \.leftWrist, \.rightShoulder, \.rightElbow, \.rightWrist] {
             joints[keyPath: key] = joints[keyPath: key].map(shape.upEdge.canonical)
         }
-        return (joints, wrists(of: person))
+        return Arms(joints: joints, wrists: wrists(of: person), person: person)
     }
 
     private static let handJoints: [VNHumanHandPoseObservation.JointName] = [
@@ -211,7 +251,7 @@ public final class BodyDetector {
         .littleMCP, .littlePIP, .littleDIP, .littleTip,
     ]
 
-    private func addHands(to joints: inout BodyJoints, wrists: [SIMD2<Double>?], _ shape: Shape) {
+    private func addHands(to joints: inout BodyJoints, wrists: [SIMD2<Double>?], _ shape: Shape, focal: Double?) {
         let unit = shape.unit
         var left: [HandFitter.Point]?, right: [HandFitter.Point]?
         for hand in handPose.results ?? [] {
@@ -235,8 +275,16 @@ public final class BodyDetector {
             _ fitter: inout HandFitter, _ points: [HandFitter.Point]?, isLeft: Bool, _ elbow: Vec3?, _ wrist: Vec3?
         ) -> HandPose? {
             let forearm = elbow.flatMap { e in wrist.map { toPicture * ($0 - e) } }.flatMap { simd_length($0) > 0.05 ? $0 : nil }
-            guard var pose = fitter.fit(points ?? [], isLeft: isLeft, forearm: forearm)?.pose else { return nil }
-            pose.rotation = shape.upEdge.fromPicture * pose.rotation
+            // The fitter takes the hand to be straight ahead of the camera. One near the picture's edge is
+            // seen from the side instead, up to about 30°.
+            var aim = Quat.identity
+            if let focal, let wrist = points?.first?.position {
+                let ray = (wrist - unit / 2) / focal
+                aim = simd_quaternion(Vec3(0, 0, -1), simd_normalize(Vec3(ray.x, ray.y, -1)))
+            }
+            guard var pose = fitter.fit(points ?? [], isLeft: isLeft, forearm: forearm.map { aim.conjugate.act($0) })?.pose
+            else { return nil }
+            pose.rotation = shape.upEdge.fromPicture * Mat3(aim) * pose.rotation
             return pose
         }
         joints.leftHand = fit(&leftFitter, left, isLeft: true, joints.leftElbow, joints.leftWrist)

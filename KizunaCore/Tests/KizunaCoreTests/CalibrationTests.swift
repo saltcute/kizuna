@@ -116,7 +116,7 @@ struct HeadCalibratorTests {
         guard case .finished(.failure(let failure)) = events.first(where: {
             if case .finished = $0 { true } else { false }
         }) else { Issue.record("should time out"); return }
-        #expect(failure.reason.contains("lean straight"))
+        #expect(failure.reason.contains("lean from your hips"))
     }
 
     @Test mutating func theTimerWaitsWhileTheFaceIsLost() {

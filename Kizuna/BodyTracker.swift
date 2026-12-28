@@ -17,12 +17,12 @@ final class BodyTracker: @unchecked Sendable {
     private struct Shot {
         var image: CVPixelBuffer
         var focal: Double
-        var measured: (depth: AVDepthData, head: Vec3)?
+        var measured: (depth: AVDepthData, head: Vec3?)?
     }
 
     /// Only about every fourth frame has depth. Kept for the frames between, with the head's position
     /// at that moment, or a lower rate could miss it every time.
-    private var latest: (depth: AVDepthData, head: Vec3, time: TimeInterval)?
+    private var latest: (depth: AVDepthData, head: Vec3?, time: TimeInterval)?
     private var limiter = RateLimiter()
 
     /// Gets whether 3D detection works here, once that is clear and when it changes.
@@ -42,7 +42,7 @@ final class BodyTracker: @unchecked Sendable {
             latest = nil
             return
         }
-        if let depth = frame.capturedDepthData { latest = head.map { (depth, $0, frame.timestamp) } }
+        if let depth = frame.capturedDepthData { latest = (depth, head, frame.timestamp) }
         guard limiter.take(frame.timestamp, perSecond: min(engine.bodyRate, ceiling)) else { return }
         // Only the picture, not the frame: ARKit stops delivering when too many frames are held.
         let shot = Shot(

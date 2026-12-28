@@ -69,6 +69,15 @@ Mac (`kizuna-sim pose photo.jpg` repeats them).
   per second with the face still at 60 (2026-12-27, 25 s, not yet warm). On an iPhone XR 45 ms with the 2D
   fallback. It was hot at the time (thermal state serious), so the body was held to 5 per second, and
   the face came at 30 per second. **Unknown** when cool.
+- **Arms from depth:** Vision's 3D shoulders agreed with the depth map on an iPhone 17 (2026-12-27; 11°
+  median), but the upper arms were 21–30° off it, with moments of 45°. So the phone's angle was
+  applied and the arms themselves were off. `DepthArms` takes elbow and wrist from the depth map, or
+  from the bone's length while something is in front of them. Whether the avatar's arms are right now
+  **still needs a live test**, as does the correction for hands away from the picture's middle.
+- **Shoulders and lean** are measured during the position calibration (`BodyCalibration`): the gap
+  between head and chest, how far the chest goes in a lean, and what counts as facing forward. The
+  hips are behind the desk, so they aren't measured themselves. First real run, iPhone 12 mini
+  (iOS 27.3.1, 2026-12-27): the chest went 0.76 of the head's way, torso offset −0.5°.
 - **Leaning or moving:** `LeanEstimator` compares the head with the chest, whose distance comes from
   the TrueDepth depth map. Measured on an iPhone 17 (2026-12-27): leaning, the chest went 60–67% as far
   as the head; rolling the chair, 94%. The gap between them was steady within 4 mm. The neutral gap is
