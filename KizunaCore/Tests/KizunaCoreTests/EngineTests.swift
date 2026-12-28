@@ -64,7 +64,7 @@ struct EngineTests {
             for message in try #require(OSC.decode(packet)) { addresses.insert(message.address) }
         }
         #expect(addresses == [
-            "/VMC/Ext/OK", "/VMC/Ext/T", "/VMC/Ext/Bone/Pos", "/VMC/Ext/Blend/Val", "/VMC/Ext/Blend/Apply",
+            "/VMC/Ext/OK", "/VMC/Ext/T", "/VMC/Ext/Root/Pos", "/VMC/Ext/Bone/Pos", "/VMC/Ext/Blend/Val", "/VMC/Ext/Blend/Apply",
         ])
         await engine.stop()
     }

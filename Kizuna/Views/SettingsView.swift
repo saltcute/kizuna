@@ -88,6 +88,10 @@ struct SettingsView: View {
                         Slider(value: vmc.bodyLeanStrength, in: 0.2...2) { Text("Lean strength") }
                     }
                 }
+                VStack(alignment: .leading) {
+                    LabeledContent("Move instead of leaning", value: vmc.wrappedValue.bodyMove.formatted(.percent.precision(.fractionLength(0))))
+                    Slider(value: vmc.bodyMove, in: 0...1, step: 0.1) { Text("Move instead of leaning") }
+                }
                 Toggle("Send eye bones", isOn: vmc.eyeBones)
                 Toggle("Track upper body", isOn: vmc.upperBody)
                 if vmc.wrappedValue.upperBody {
@@ -99,7 +103,7 @@ struct SettingsView: View {
             Text("VMC protocol")
         } footer: {
             if vmc.wrappedValue.enabled {
-                Text("The names must match your model. Leaning needs a position calibration. Eye bones are for models whose eyes don't follow the eyeLook blendshapes.\n\nUpper body adds your arms, the turn of your torso, and your hands and fingers. It is experimental and uses more battery. Place the phone so that it sees your elbows and hands; what it can't see comes to rest.\n\nThe body tracking rate is an upper limit. The phone may not reach it, and slows down when it gets hot. The Track tab shows the real rate.")
+                Text("The names must match your model. Moving and leaning need a position calibration. At 100% the whole avatar moves with you; at 0% it stays in place and only leans. Eye bones are for models whose eyes don't follow the eyeLook blendshapes.\n\nUpper body adds your arms, the turn of your torso, and your hands and fingers. It is experimental and uses more battery. Place the phone so that it sees your elbows and hands; what it can't see comes to rest.\n\nThe body tracking rate is an upper limit. The phone may not reach it, and slows down when it gets hot. The Track tab shows the real rate.")
             }
         }
     }

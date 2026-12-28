@@ -143,6 +143,26 @@ struct VMCTests {
         return out
     }
 
+    @Test func movingIsSharedBetweenRootAndSpine() throws {
+        func root(_ share: Double, calibrated: Bool = true) throws -> (root: Vec3, lean: Double) {
+            var settings = VMCSettings()
+            settings.bodyMove = share
+            let messages = VMC.messages(outputFrame(user: Vec3(0.1, 0.05, 0.2), calibrated: calibrated), settings: settings)
+            let m = try #require(messages.first { $0.address == "/VMC/Ext/Root/Pos" })
+            #expect(m.arguments[0] == .string("root"))
+            let f = m.arguments.dropFirst().map { if case .float(let v) = $0 { Double(v) } else { Double.nan } }
+            return (Vec3(f[0], f[1], f[2]), try #require(bones(messages)["Spine"]).angle(to: .identity))
+        }
+        // Unity: x = the avatar's right, z = front.
+        let all = try root(1), none = try root(0), half = try root(0.5)
+        expectClose(all.root, Vec3(-0.1, 0, 0.2), 1e-6)
+        expectClose(all.lean, 0, 1e-3)
+        expectClose(none.root, .zero)
+        #expect(none.lean > 0.3 && half.lean < none.lean && half.lean > 0.1)
+        expectClose(half.root, Vec3(-0.05, 0, 0.1), 1e-6)
+        expectClose(try root(1, calibrated: false).root, .zero)
+    }
+
     @Test func aFrameFitsInSmallBundlesAndEndsWithApply() {
         let messages = VMC.messages(outputFrame(), settings: VMCSettings())
         let bundles = OSC.bundles(messages)
@@ -182,7 +202,9 @@ struct VMCTests {
     @Test func theSpineLeansAndTheHeadKeepsItsDirection() throws {
         let e = Euler(yaw: 20, pitch: -5, roll: 4)
         // 10 cm to the user's left and 15 cm forward.
-        let b = bones(VMC.messages(outputFrame(rotation: e, user: Vec3(0.1, 0, 0.15)), settings: VMCSettings()))
+        var settings = VMCSettings()
+        settings.bodyMove = 0
+        let b = bones(VMC.messages(outputFrame(rotation: e, user: Vec3(0.1, 0, 0.15)), settings: settings))
         let spine = try #require(b["Spine"]), head = try #require(b["Head"])
         let top = spine.act(Vec3(0, 1, 0))
         #expect(top.x < -0.15 && top.z > 0.2)

@@ -106,6 +106,10 @@ Source: <https://protocol.vmc.info/english>, and its Japanese pages for the pack
   **UNVERIFIED** in a receiving app.
 - **Bones:** `Head`, plus `Spine` with "Lean the body", plus the eye bones if turned on. Positions
   are 0. The spine's lean is taken back out of the head, so the head keeps its tracked direction.
+- **Moving:** `/VMC/Ext/Root/Pos` (name `root`) moves the whole avatar by a share of the head's offset,
+  left/right and forward/back; the rest leans the spine. Not the `Hips` bone's position: that includes
+  the model's hip height, which Kizuna doesn't know. EVMC4U applies the root by default; VNyan's docs
+  don't mention it. **UNVERIFIED** in VNyan.
 - **Upper body:** with "Track upper body", also `LeftUpperArm`, `LeftLowerArm`, `RightUpperArm` and
   `RightLowerArm`, and `Spine` turns with the shoulders. Rotations are relative to a T-pose, as in a
   normalized VRM model. With "Track hands and fingers", also `LeftHand`,

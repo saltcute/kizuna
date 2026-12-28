@@ -92,7 +92,7 @@ The Xcode project uses synchronized folders: new files in `Kizuna/` need no proj
 - **Phone moved:** a lasting change of the gravity direction also raises the warning.
 - **Spoken prompts and a get-ready delay:** the user has to lean in to press the button, and then
   looks at the monitor rather than at the phone.
-- **VMC sends a body lean** (Spine), since VMC has no head position.
+- **VMC moves the root and leans the Spine**, since VMC has no head position.
 - **Mirror tracking** is applied last (`OutputFrame.mirrored`), so calibration and the app's own
   screens keep the real sides.
 - **Upper body:** arms, fingers and torso turn over VMC, optional. The reference repo only corrects a head.
