@@ -49,6 +49,15 @@ public struct PhoneCalibration: Equatable, Sendable {
 
     /// An uncalibrated placement has no rest point.
     public var isCalibrated: Bool { simd_length(p0) > 0 }
+
+    /// Where the phone stands as the user sees it, degrees: to their left (negative = right) and
+    /// above their head (negative = below).
+    public var phoneDirection: (left: Double, above: Double) {
+        let toPhone = simd_normalize(-p0)
+        let user = r * toPhone
+        let level = up.map { simd_dot(toPhone, simd_normalize($0)) } ?? user.y
+        return (atan2(user.x, user.z) * radiansToDegrees, asin(max(-1, min(1, level))) * radiansToDegrees)
+    }
 }
 
 public struct FrameBuildError: Error, Equatable, Sendable {

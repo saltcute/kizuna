@@ -184,6 +184,7 @@ public actor TrackingEngine {
             // Without a face there is nothing new to say: hold the last pose, as receivers expect.
             frame.position = last.position
             frame.rotation = last.rotation
+            frame.up = last.up
             frame.leftEye = last.leftEye
             frame.rightEye = last.rightEye
             frame.blendShapes = last.blendShapes

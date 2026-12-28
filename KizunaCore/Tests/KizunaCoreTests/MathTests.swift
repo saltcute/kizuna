@@ -87,6 +87,15 @@ struct MathTests {
         #expect(throws: FrameBuildError.self) { try axis.result().get() }
     }
 
+    @Test func saysWhereThePhoneStands() {
+        // A phone turned counter-clockwise as seen from above stands to the user's left; one whose
+        // camera tilts up stands below eye level.
+        let rig = Rig(yaw: 30, pitch: 12)
+        let c = PhoneCalibration(r: rig.r, p0: Vec3(0, 0, 0.5), h0: rig.h0, up: rig.up)
+        expectClose(c.phoneDirection.left, 30)
+        expectClose(c.phoneDirection.above, -12)
+    }
+
     @Test func calibrationJSONRoundTrips() throws {
         let rig = Rig(yaw: 30, pitch: 15, roll: 5)
         let c = PhoneCalibration(r: rig.r, p0: rig.rest, h0: rig.h0, turnAxis: tiltedAxis, up: rig.up)
@@ -128,10 +137,24 @@ struct ARKitPoseTests {
     }
 
     @Test func upFollowsTheViewMatrix() {
-        expectClose(ARKitPose.up(view: view), Vec3(0, 1, 0))
+        let face = matrix(none, [0, 0, -0.5])
+        expectClose(ARKitPose.head(view: view, face: face).up, Vec3(0, 1, 0))
         // Phone leaning back 30°, screen tilted up: up is partly out of the screen.
         let camera = matrix(simd_quatf(angle: 30 * .pi / 180, axis: [1, 0, 0]), .zero)
-        let up = ARKitPose.up(view: camera.inverse)
+        let up = ARKitPose.head(view: camera.inverse, face: camera * face).up
         expectClose(up, Vec3(0, cos(.pi / 6), 0.5), 1e-5)
+    }
+
+    @Test func eitherCameraZGivesTheSamePose() {
+        // The same scene, with a camera whose z points out of the screen instead.
+        let camera = matrix(simd_quatf(angle: 0.3, axis: simd_normalize([1, 2, 0.5])), [0.2, 1, 3])
+        let face = camera * matrix(simd_quatf(angle: 0.5, axis: simd_normalize([0.3, 1, 0.2])), [0.1, 0.05, -0.5])
+        let turned = camera * matrix(simd_quatf(angle: .pi, axis: [0, 1, 0]), .zero)
+        let a = ARKitPose.head(view: camera.inverse, face: face)
+        let b = ARKitPose.head(view: turned.inverse, face: face)
+        expectClose(a.position, b.position, 1e-5)
+        expectClose(a.rotation, b.rotation, 1e-3)
+        expectClose(a.up, b.up, 1e-5)
+        #expect(a.position.z > 0)
     }
 }
