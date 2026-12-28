@@ -52,6 +52,7 @@ final class CalibrationUITests: XCTestCase {
         XCTAssert(app.staticTexts["Tracking both arms"].waitForNonExistence(timeout: 5))
         app.tabBars.buttons["Settings"].tap()
         set("Track upper body", on: true)
+        XCTAssert(app.sliders["Lean strength"].exists && app.sliders["Move/Lean ratio"].exists)
         let slider = app.sliders["Body tracking rate"].firstMatch, field = app.textFields["Body tracking frames per second"]
         slider.adjust(toNormalizedSliderPosition: 1)
         XCTAssertEqual(field.value as? String, "60")

@@ -83,13 +83,14 @@ struct SettingsView: View {
                 }
                 Toggle("Lean the body", isOn: vmc.bodyLean)
                 if vmc.wrappedValue.bodyLean {
-                    LabeledContent("Lean strength") {
-                        Slider(value: vmc.bodyLeanStrength, in: 0.2...2) { Text("Lean strength") }
+                    VStack(alignment: .leading) {
+                        LabeledContent("Lean strength", value: vmc.wrappedValue.bodyLeanStrength.formatted(.number.precision(.fractionLength(1))))
+                        Slider(value: vmc.bodyLeanStrength, in: 0.2...2, step: 0.1) { Text("Lean strength") }
                     }
                 }
                 VStack(alignment: .leading) {
-                    LabeledContent("Move instead of leaning", value: vmc.wrappedValue.bodyMove.formatted(.percent.precision(.fractionLength(0))))
-                    Slider(value: vmc.bodyMove, in: 0...1, step: 0.1) { Text("Move instead of leaning") }
+                    LabeledContent("Move/Lean ratio", value: vmc.wrappedValue.bodyMove.formatted(.percent.precision(.fractionLength(0))))
+                    Slider(value: vmc.bodyMove, in: 0...1, step: 0.1) { Text("Move/Lean ratio") }
                 }
                 Toggle("Send eye bones", isOn: vmc.eyeBones)
                 Toggle("Track upper body", isOn: vmc.upperBody)
