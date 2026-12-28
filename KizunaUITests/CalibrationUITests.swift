@@ -60,6 +60,27 @@ final class CalibrationUITests: XCTestCase {
         XCTAssert(app.staticTexts["Tracking both arms"].waitForNonExistence(timeout: 5))
     }
 
+    func testLandscape() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let turned = expectation(for: NSPredicate { app, _ in
+            MainActor.assumeIsolated { (app as! XCUIApplication).frame.width > (app as! XCUIApplication).frame.height }
+        }, evaluatedWith: app)
+        wait(for: [turned], timeout: 10)
+        // Scrolls to it.
+        app.buttons["Calibrate position"].tap()
+        XCTAssert(app.staticTexts["Sit normally and look at your monitor."].waitForExistence(timeout: 3))
+        XCTAssert(app.buttons["Cancel"].isHittable)
+        snapshot("landscape-calibrating")
+        XCTAssert(app.staticTexts["Calibrated"].waitForExistence(timeout: 30))
+        snapshot("landscape-done")
+        app.buttons["Done"].tap()
+        // Swiping the app itself does nothing in landscape.
+        for _ in 0..<4 where !app.staticTexts["Corrected"].isHittable { app.collectionViews.firstMatch.swipeUp() }
+        XCTAssert(app.staticTexts["Corrected"].isHittable)
+        snapshot("landscape-movement")
+    }
+
     private func set(_ name: String, on: Bool) {
         let toggle = app.switches[name].firstMatch
         for _ in 0..<4 where !toggle.isHittable { app.swipeUp(velocity: .slow) }
@@ -70,7 +91,7 @@ final class CalibrationUITests: XCTestCase {
     }
 
     private func snapshot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

@@ -252,7 +252,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Kizuna uses the front camera to track your face. Video never leaves the phone.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Kizuna sends face tracking to VTube Studio and VMC apps on your PC.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -278,7 +278,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Kizuna uses the front camera to track your face. Video never leaves the phone.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Kizuna sends face tracking to VTube Studio and VMC apps on your PC.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

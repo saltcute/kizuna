@@ -42,10 +42,11 @@ private final class SessionDelegate: NSObject, ARSessionDelegate, Sendable {
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
         guard let face = frame.anchors.lazy.compactMap({ $0 as? ARFaceAnchor }).first, face.isTracked else {
             engine.ingest(TrackingFrame(time: frame.timestamp, faceFound: false, position: .zero, rotation: .identity))
-            body.offer(frame, up: nil)
+            body.offer(frame)
             return
         }
-        // Always portrait, however the phone stands: calibration works out how it is turned.
+        // Always portrait, also in landscape: the axes stay fixed to the phone, and the engine works out
+        // from gravity how it stands.
         let pose = ARKitPose.head(view: frame.camera.viewMatrix(for: .portrait), face: face.transform)
         engine.ingest(TrackingFrame(
             time: frame.timestamp,
@@ -56,7 +57,7 @@ private final class SessionDelegate: NSObject, ARSessionDelegate, Sendable {
             leftEye: ARKitPose.eye(face.leftEyeTransform),
             rightEye: ARKitPose.eye(face.rightEyeTransform),
             blendShapes: BlendShapes(arkit: face.blendShapes)))
-        body.offer(frame, up: pose.up)
+        body.offer(frame)
     }
 
     func session(_ session: ARSession, didFailWithError error: any Error) {

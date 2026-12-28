@@ -11,19 +11,17 @@ final class BodyTracker: @unchecked Sendable {
     private let detector = BodyDetector()
     private var isBusy = false
     private var notBefore: TimeInterval = 0
-    private var upEdge = ScreenEdge.top
 
     init(engine: TrackingEngine) { self.engine = engine }
 
-    /// Call for every frame. `up` is nil when it isn't known; the last one is kept.
-    func offer(_ frame: ARFrame, up: Vec3?) {
-        if let up { upEdge = upEdge.next(up: up) }
+    /// Call for every frame, after the engine got its face.
+    func offer(_ frame: ARFrame) {
         guard engine.wantsBody, !isBusy, frame.timestamp >= notBefore, let interval = Self.interval else { return }
         isBusy = true
         notBefore = frame.timestamp + interval
         // Only the picture, not the frame: ARKit stops delivering when too many frames are held.
         nonisolated(unsafe) let image = frame.capturedImage
-        queue.async { [self, upEdge] in
+        queue.async { [self, upEdge = engine.upEdge] in
             // A failed detection counts as seeing nothing.
             let joints = (try? detector.joints(in: image, upEdge: upEdge)) ?? BodyJoints()
             engine.queue.async { [self] in

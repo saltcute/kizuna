@@ -4,24 +4,28 @@ import SwiftUI
 /// Fills the screen with one instruction, large enough to read from an arm's length away.
 struct CalibrationView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.verticalSizeClass) private var height
+
+    private var isLandscape: Bool { height == .compact }
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: isLandscape ? 12 : 24) {
             if let calibration = model.calibration {
                 Text(calibration.kind.title)
                     .font(.headline)
                     .foregroundStyle(.secondary)
-                Spacer()
+                Spacer(minLength: 0)
                 switch calibration.outcome {
                 case nil: running
                 case .succeeded(let text): result("Calibrated", text, "checkmark.circle.fill", .green)
                 case .failed(let text): result("Not calibrated", text, "xmark.circle.fill", .red)
                 }
-                Spacer()
-                buttons(calibration)
+                Spacer(minLength: 0)
+                let layout = isLandscape ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 24))
+                layout { buttons(calibration) }
             }
         }
-        .padding(24)
+        .padding(isLandscape ? 12 : 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))
         .interactiveDismissDisabled()
@@ -30,7 +34,7 @@ struct CalibrationView: View {
     @ViewBuilder private var running: some View {
         if let p = model.snapshot?.calibration {
             Text(p.prompt)
-                .font(.system(size: 40, weight: .bold))
+                .font(.system(size: isLandscape ? 34 : 40, weight: .bold))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
             ProgressView(value: p.progress)
@@ -56,7 +60,7 @@ struct CalibrationView: View {
 
     @ViewBuilder private func result(_ title: String, _ text: String, _ icon: String, _ color: Color) -> some View {
         Image(systemName: icon)
-            .font(.system(size: 64))
+            .font(.system(size: isLandscape ? 44 : 64))
             .foregroundStyle(color)
         Text(title)
             .font(.largeTitle.bold())

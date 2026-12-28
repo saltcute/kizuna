@@ -6,11 +6,16 @@ import SwiftUI
 struct MotionPlots: View {
     var trail: [AppModel.TrailPoint]
 
+    @Environment(\.verticalSizeClass) private var height
+
     private static let raw = Color(light: 0xF47230, dark: 0xE76624)
     private static let corrected = Color.accentColor
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        // Side by side in landscape, where square plots of the full width would be taller than the screen.
+        let layout = height == .compact
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+        layout {
             HStack(spacing: 12) {
                 // Looking down, monitor at the top: the user's left is on the left.
                 plot("From above", ahead: "toward monitor ↑") { CGPoint(x: -$0.x, y: -$0.z) }
