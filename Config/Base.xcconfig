@@ -1,0 +1,7 @@
+// Signing details stay out of git. Put yours in Config/Local.xcconfig:
+//
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   KIZUNA_BUNDLE_ID = com.yourname.kizuna
+//
+KIZUNA_BUNDLE_ID = dev.kizuna.app
+#include? "Local.xcconfig"

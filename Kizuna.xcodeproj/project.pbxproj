@@ -1,0 +1,365 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4B1A00000000000000000001 /* KizunaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4B1A00000000000000000010 /* KizunaCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4B1A00000000000000000020 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4B1A00000000000000000013 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4B1A00000000000000000009;
+			remoteInfo = Kizuna;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		4B1A00000000000000000021 /* KizunaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KizunaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4B1A00000000000000000002 /* Kizuna.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kizuna.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4B1A00000000000000000003 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		4B1A00000000000000000004 /* Kizuna */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Kizuna;
+			sourceTree = "<group>";
+		};
+		4B1A00000000000000000022 /* KizunaUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KizunaUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4B1A00000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4B1A00000000000000000001 /* KizunaCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4B1A00000000000000000006 = {
+			isa = PBXGroup;
+			children = (
+				4B1A00000000000000000004 /* Kizuna */,
+				4B1A00000000000000000022 /* KizunaUITests */,
+				4B1A00000000000000000007 /* Config */,
+				4B1A00000000000000000008 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4B1A00000000000000000007 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				4B1A00000000000000000003 /* Base.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		4B1A00000000000000000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4B1A00000000000000000002 /* Kizuna.app */,
+				4B1A00000000000000000021 /* KizunaUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4B1A00000000000000000009 /* Kizuna */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4B1A00000000000000000018 /* Build configuration list for PBXNativeTarget "Kizuna" */;
+			buildPhases = (
+				4B1A00000000000000000011 /* Sources */,
+				4B1A00000000000000000005 /* Frameworks */,
+				4B1A00000000000000000012 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4B1A00000000000000000004 /* Kizuna */,
+			);
+			name = Kizuna;
+			packageProductDependencies = (
+				4B1A00000000000000000010 /* KizunaCore */,
+			);
+			productName = Kizuna;
+			productReference = 4B1A00000000000000000002 /* Kizuna.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4B1A00000000000000000023 /* KizunaUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4B1A00000000000000000028 /* Build configuration list for PBXNativeTarget "KizunaUITests" */;
+			buildPhases = (
+				4B1A00000000000000000024 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4B1A00000000000000000025 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4B1A00000000000000000022 /* KizunaUITests */,
+			);
+			name = KizunaUITests;
+			productName = KizunaUITests;
+			productReference = 4B1A00000000000000000021 /* KizunaUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4B1A00000000000000000013 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					4B1A00000000000000000023 = {
+						TestTargetID = 4B1A00000000000000000009;
+					};
+				};
+			};
+			buildConfigurationList = 4B1A00000000000000000019 /* Build configuration list for PBXProject "Kizuna" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4B1A00000000000000000006;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4B1A0000000000000000001A /* XCLocalSwiftPackageReference "KizunaCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4B1A00000000000000000008 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4B1A00000000000000000009 /* Kizuna */,
+				4B1A00000000000000000023 /* KizunaUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4B1A00000000000000000012 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4B1A00000000000000000011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B1A00000000000000000024 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4B1A00000000000000000025 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4B1A00000000000000000009 /* Kizuna */;
+			targetProxy = 4B1A00000000000000000020 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		4B1A00000000000000000014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4B1A00000000000000000003 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		4B1A00000000000000000015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4B1A00000000000000000003 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4B1A00000000000000000016 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Kizuna uses the front camera to track your face. Video never leaves the phone.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Kizuna sends face tracking to VTube Studio and VMC apps on your PC.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KIZUNA_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		4B1A00000000000000000017 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Kizuna uses the front camera to track your face. Video never leaves the phone.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Kizuna sends face tracking to VTube Studio and VMC apps on your PC.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KIZUNA_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		4B1A00000000000000000026 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KIZUNA_BUNDLE_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Kizuna;
+			};
+			name = Debug;
+		};
+		4B1A00000000000000000027 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KIZUNA_BUNDLE_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Kizuna;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4B1A00000000000000000018 /* Build configuration list for PBXNativeTarget "Kizuna" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B1A00000000000000000016 /* Debug */,
+				4B1A00000000000000000017 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4B1A00000000000000000019 /* Build configuration list for PBXProject "Kizuna" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B1A00000000000000000014 /* Debug */,
+				4B1A00000000000000000015 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4B1A00000000000000000028 /* Build configuration list for PBXNativeTarget "KizunaUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B1A00000000000000000026 /* Debug */,
+				4B1A00000000000000000027 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		4B1A0000000000000000001A /* XCLocalSwiftPackageReference "KizunaCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = KizunaCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4B1A00000000000000000010 /* KizunaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KizunaCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4B1A00000000000000000013 /* Project object */;
+}

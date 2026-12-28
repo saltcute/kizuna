@@ -102,6 +102,8 @@ public struct Storage: Sendable {
         try encoder.encode(value).write(to: url(name), options: .atomic)
     }
 
+    public func remove(_ name: String) { try? FileManager.default.removeItem(at: url(name)) }
+
     /// Nil when there is no such file. A file that can't be read is set aside, not overwritten.
     public func load<T: Decodable>(_ type: T.Type, from name: String) -> T? {
         guard let data = try? Data(contentsOf: url(name)) else { return nil }

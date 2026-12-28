@@ -7,3 +7,4 @@ build/
 xcuserdata/
 *.xcresult
 node_modules/
+Config/Local.xcconfig
