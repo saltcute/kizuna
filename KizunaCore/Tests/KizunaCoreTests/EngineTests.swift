@@ -69,6 +69,35 @@ struct EngineTests {
         await engine.stop()
     }
 
+    /// Turning it on and off while running; receivers keep the last pose, so the arms go down first.
+    @Test(.timeLimit(.minutes(1))) func theUpperBodyIsOptional() async throws {
+        let receiver = try Receiver()
+        var settings = Self.settings(vtsPort: 29416, vmcPort: receiver.port)
+        let engine = TrackingEngine(settings: settings)
+        await engine.start()
+        await engine.startSyntheticFace()
+        var frames = receiver.packets.compactMap { VMCTests().bones(OSC.decode($0) ?? []) }
+            .filter { $0["Head"] != nil }.makeAsyncIterator()
+        for _ in 0..<5 { #expect(await frames.next()?["LeftUpperArm"] == nil) }
+
+        settings.vmc.upperBody = true
+        await engine.apply(settings)
+        for await s in engine.snapshots where s.body?.leftArm == true {
+            #expect(s.body?.rightArm == true)
+            break
+        }
+        while let bones = await frames.next(), bones["LeftUpperArm"] == nil {}
+
+        settings.vmc.upperBody = false
+        await engine.apply(settings)
+        var last: Quat?
+        while let bones = await frames.next(), let arm = bones["LeftUpperArm"] { last = arm }
+        // Unity: a left arm points along −x in a T-pose. It hangs down at the end.
+        #expect(try #require(last).act(Vec3(-1, 0, 0)).y < -0.9)
+        for await s in engine.snapshots.prefix(1) { #expect(s.body == nil) }
+        await engine.stop()
+    }
+
     /// The synthetic user follows the prompts with the phone 30° to the side and 12° below.
     @Test(.timeLimit(.minutes(1))) func calibratesHeadThenFace() async throws {
         let engine = TrackingEngine(settings: Self.settings(vtsPort: 29414))

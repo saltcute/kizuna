@@ -1,16 +1,22 @@
 import Darwin
 import Foundation
+import ImageIO
 import KizunaCore
+import simd
 
 let usage = """
     Try Kizuna's protocols without a phone or a receiving app.
 
-      kizuna-sim send [--yaw 30] [--pitch 12] [--vts-port 21412] [--vmc host:port] [--calibrate] [--seconds n]
+      kizuna-sim send [--yaw 30] [--pitch 12] [--vts-port 21412] [--vmc host:port] [--upper-body] [--calibrate] [--seconds n]
           Act as the app, with a made-up face in front of a phone that stands off to one side.
+          --upper-body also sends made-up arms over VMC.
 
       kizuna-sim receive [--phone ip] [--vts-port 21412] [--vmc-port 39539] [--seconds n]
           Act as the PC: ask the phone for the VTube Studio stream (with --phone), listen for VMC,
           and print what arrives once a second.
+
+      kizuna-sim pose photo.jpg …
+          Show what the body detector sees in upright photos, e.g. taken from where the phone will stand.
     """
 
 func fail(_ message: String) -> Never {
@@ -21,10 +27,10 @@ func fail(_ message: String) -> Never {
 let arguments = Array(CommandLine.arguments.dropFirst())
 var options: [String: String] = [:]
 var index = 1
-while index < arguments.count {
+while arguments.first != "pose" && index < arguments.count {
     let name = arguments[index]
     guard name.hasPrefix("--") else { fail("Unexpected “\(name)”.\n\n\(usage)") }
-    if name == "--calibrate" {
+    if name == "--calibrate" || name == "--upper-body" {
         options[name] = ""
         index += 1
     } else {
@@ -60,6 +66,7 @@ case "send":
         settings.vmc.host = String(parts[0])
         settings.vmc.port = port
     }
+    settings.vmc.upperBody = options["--upper-body"] != nil
     settings.calibration.startDelay = 3
     let engine = TrackingEngine(settings: settings)
     await engine.start()
@@ -107,6 +114,34 @@ case "receive":
     while true {
         try await Task.sleep(for: .seconds(1))
         print(await receiver.report())
+    }
+
+case "pose":
+    let detector = BodyDetector()
+    for path in arguments.dropFirst() {
+        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+            let photo = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { fail("Can't read \(path).") }
+        let start = ContinuousClock.now
+        let joints = try detector.joints(in: photo)
+        let took = ContinuousClock.now - start
+        print("\(path)  \(took.formatted(.units(allowed: [.milliseconds])))")
+        // As the user would say it: left, up, toward the camera, from each shoulder.
+        for (name, shoulder, elbow, wrist) in [
+            ("left ", joints.leftShoulder, joints.leftElbow, joints.leftWrist),
+            ("right", joints.rightShoulder, joints.rightElbow, joints.rightWrist),
+        ] {
+            func from(_ joint: Vec3?) -> String {
+                guard let joint, let shoulder else { return "not seen" }
+                let d = HeadFrame.straightOn * (joint - shoulder)
+                return "\(f(d.x, 2))\(f(d.y, 2))\(f(d.z, 2))"
+            }
+            print("  \(name) elbow \(from(elbow))  wrist \(from(wrist))")
+        }
+        var solver = UpperBodySolver()
+        solver.push(joints, r: HeadFrame.straightOn, at: 0)
+        for i in 0...60 { _ = solver.pose(at: Double(i) / 120) }
+        print("  torso turned \(f(solver.pose(at: 0.5).torsoTurn))° to the left")
     }
 
 default:

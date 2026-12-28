@@ -13,6 +13,12 @@ public enum EngineEvent: Equatable, Sendable {
     case cancelled
 }
 
+public struct BodyStatus: Equatable, Sendable {
+    public var leftArm: Bool
+    public var rightArm: Bool
+    public var detectionsPerSecond: Double
+}
+
 /// The state to draw, about 15 times a second.
 public struct EngineSnapshot: Sendable {
     public var time: TimeInterval
@@ -32,6 +38,8 @@ public struct EngineSnapshot: Sendable {
     /// Nil when the output is off.
     public var vts: OutputStatus?
     public var vmc: OutputStatus?
+    /// Nil when the upper body isn't tracked.
+    public var body: BodyStatus?
     public var phoneMayHaveMoved: Bool
 }
 
@@ -59,6 +67,11 @@ public actor TrackingEngine {
     private var running: Running?
     private var moved = PhoneMovedDetector()
     private var gesture = EyesClosedGesture()
+    private var body = UpperBodySolver()
+    /// Still sent for a moment after the upper body is turned off, until the arms are down: receivers
+    /// keep the last pose they got.
+    private var bodyRestsAt: TimeInterval?
+    private var bodyTimes: [TimeInterval] = []
 
     private var isStarted = false
     /// Changes whenever the outputs are reopened, so an overtaken reopen can tell.
@@ -163,7 +176,12 @@ public actor TrackingEngine {
     }
 
     private func syntheticTick() {
-        guard let frame = synthetic?.face.frame(at: now()) else { return }
+        let now = now()
+        guard let frame = synthetic?.face.frame(at: now) else { return }
+        // Slower than the face, like the real detector.
+        if tracksBody, now - (bodyTimes.last ?? -.infinity) >= 1.0 / 15, let joints = synthetic?.face.body(at: now) {
+            process(joints)
+        }
         process(frame)
     }
 
@@ -172,6 +190,34 @@ public actor TrackingEngine {
     /// Handle one raw frame. Must be called on `queue`.
     public nonisolated func ingest(_ frame: TrackingFrame) {
         assumeIsolated { $0.process(frame) }
+    }
+
+    /// Whether anyone needs `ingest(_: BodyJoints)`. Must be called on `queue`.
+    public nonisolated var wantsBody: Bool { assumeIsolated { $0.tracksBody } }
+
+    /// Handle one result of the body detector, whenever it is ready. Must be called on `queue`.
+    public nonisolated func ingest(_ joints: BodyJoints) {
+        assumeIsolated { $0.process(joints) }
+    }
+
+    private var tracksBody: Bool { settings.vmc.enabled && settings.vmc.upperBody }
+
+    private func process(_ joints: BodyJoints) {
+        // A detection can finish after the setting was turned off, or before the first frame.
+        guard tracksBody, let now = lastFrame?.time else { return }
+        bodyTimes.append(now)
+        body.push(settings.mirrorBody ? joints.mirrored : joints, r: calibration.r, at: now)
+    }
+
+    private func upperBody(at now: TimeInterval) -> UpperBody? {
+        bodyTimes.removeAll { $0 < now - 1 }
+        if tracksBody {
+            bodyRestsAt = now + UpperBodySolver.hold + 2
+        } else if now > bodyRestsAt ?? -.infinity {
+            body = UpperBodySolver()
+            return nil
+        }
+        return body.pose(at: now)
     }
 
     private func process(_ raw: TrackingFrame) {
@@ -206,7 +252,8 @@ public actor TrackingEngine {
             time: frame.time, faceFound: frame.faceFound, pose: pose, isCalibrated: calibration.isCalibrated,
             leftEye: frame.leftEye, rightEye: frame.rightEye,
             blendShapes: settings.calibration.applyFaceProfile
-                ? face?.apply(frame.blendShapes) ?? frame.blendShapes : frame.blendShapes)
+                ? face?.apply(frame.blendShapes) ?? frame.blendShapes : frame.blendShapes,
+            body: upperBody(at: frame.time))
         vts?.send(output, at: now())
         vmc?.send(output)
 
@@ -281,6 +328,10 @@ public actor TrackingEngine {
             calibration: progress,
             vts: settings.vts.enabled ? vts?.status ?? OutputStatus(error: vtsError) : nil,
             vmc: settings.vmc.enabled ? vmc?.status ?? OutputStatus(error: vmcError) : nil,
+            body: !tracksBody ? nil : output.body.map {
+                BodyStatus(
+                    leftArm: $0.left.isTracked, rightArm: $0.right.isTracked, detectionsPerSecond: Double(bodyTimes.count))
+            },
             phoneMayHaveMoved: moved.mayHaveMoved && running == nil)
     }
 

@@ -40,4 +40,6 @@ public struct OutputFrame: Sendable {
     public var leftEye: Quat
     public var rightEye: Quat
     public var blendShapes: BlendShapes
+    /// Nil when the upper body isn't tracked.
+    public var body: UpperBody?
 }

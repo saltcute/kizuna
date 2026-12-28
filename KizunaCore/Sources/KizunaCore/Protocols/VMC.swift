@@ -22,6 +22,9 @@ public struct VMCSettings: Equatable, Sendable, Codable {
     /// Also send LeftEye/RightEye bones. Off by default: Perfect Sync models already move the eyes
     /// with the eyeLook shapes, and both together would double the gaze.
     public var eyeBones = false
+    /// Also track the arms and the turn of the torso, and send them as bones. Off by default: it
+    /// costs battery and heat, and the camera has to see the elbows.
+    public var upperBody = false
     public var flips = AxisFlips()
 
     public init() {}
@@ -37,6 +40,9 @@ public enum VMC {
     /// reflection of z.
     static func unity(_ q: Quat) -> Quat { Quat(ix: -q.imag.x, iy: -q.imag.y, iz: q.imag.z, r: q.real) }
 
+    /// User frame (x = the user's left) → Unity: a reflection of x.
+    static func unity(user q: Quat) -> Quat { Quat(ix: q.imag.x, iy: -q.imag.y, iz: -q.imag.z, r: q.real) }
+
     public static func messages(_ frame: OutputFrame, settings: VMCSettings) -> [OSC.Message] {
         var out: [OSC.Message] = [
             // loaded, calibration state (3 = calibrated, 0 = not), calibration mode, tracking status
@@ -47,11 +53,20 @@ public enum VMC {
         ]
 
         let head = unity(settings.flips.apply(Euler(frame.pose.rotation)).quaternion)
-        let spine = settings.bodyLean && frame.isCalibrated ? lean(frame.pose.userPosition, settings) : .identity
-        if settings.bodyLean { out.append(bone("Spine", spine)) }
+        var spine = settings.bodyLean && frame.isCalibrated ? lean(frame.pose.userPosition, settings) : .identity
+        if let body = frame.body {
+            spine = spine * unity(user: Quat(angle: body.torsoTurn * degreesToRadians, axis: Vec3(0, 1, 0)))
+        }
+        if settings.bodyLean || frame.body != nil { out.append(bone("Spine", spine)) }
         // The tracked rotation is the head's in the room. Bones are relative to their parent, so take
         // the spine's lean back out or the head would lean twice.
         out.append(bone("Head", spine.conjugate * head))
+        if let body = frame.body {
+            for (side, arm) in [("Left", body.left), ("Right", body.right)] {
+                out.append(bone(side + "UpperArm", spine.conjugate * unity(user: arm.upper)))
+                out.append(bone(side + "LowerArm", unity(user: arm.elbow)))
+            }
+        }
         if settings.eyeBones {
             out.append(bone("LeftEye", unity(frame.leftEye)))
             out.append(bone("RightEye", unity(frame.rightEye)))

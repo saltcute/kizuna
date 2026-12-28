@@ -6,12 +6,13 @@ import Testing
 
 func outputFrame(
     rotation: Euler = Euler(), user: Vec3 = .zero, position: Vec3 = Vec3(0, 0, 0.5), calibrated: Bool = true,
-    faceFound: Bool = true, shapes: [BlendShape: Double] = [:]
+    faceFound: Bool = true, shapes: [BlendShape: Double] = [:], body: UpperBody? = nil
 ) -> OutputFrame {
     OutputFrame(
         time: 12.5, faceFound: faceFound,
         pose: CorrectedPose(userPosition: user, position: position, rotation: rotation.quaternion),
-        isCalibrated: calibrated, leftEye: .identity, rightEye: .identity, blendShapes: BlendShapes(shapes))
+        isCalibrated: calibrated, leftEye: .identity, rightEye: .identity, blendShapes: BlendShapes(shapes),
+        body: body)
 }
 
 struct NameTests {
