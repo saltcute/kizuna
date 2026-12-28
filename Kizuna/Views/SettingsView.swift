@@ -84,12 +84,13 @@ struct SettingsView: View {
                     }
                 }
                 Toggle("Send eye bones", isOn: vmc.eyeBones)
+                Toggle("Track upper body", isOn: vmc.upperBody)
             }
         } header: {
             Text("VMC protocol")
         } footer: {
             if vmc.wrappedValue.enabled {
-                Text("The names must match your model. Leaning needs a position calibration. Eye bones are for models whose eyes don't follow the eyeLook blendshapes.")
+                Text("The names must match your model. Leaning needs a position calibration. Eye bones are for models whose eyes don't follow the eyeLook blendshapes.\n\nUpper body adds your arms and the turn of your torso, but not hands or fingers. It is experimental and uses more battery. Place the phone so that it sees your elbows; arms it can't see hang down.")
             }
         }
     }
@@ -144,6 +145,13 @@ private struct FlipsView: View {
             section("VTube Studio protocol", $model.settings.vts.flips, "The numbers here look right, but the avatar goes the wrong way.")
             section("VMC protocol", $model.settings.vmc.flips, nil)
             section("Camera", $model.settings.inputFlips, "The movement plot itself goes the wrong way. Calibrate again after changing these.")
+            Section {
+                Toggle("Swap left and right arms", isOn: $model.settings.mirrorBody)
+            } header: {
+                Text("Upper body")
+            } footer: {
+                Text("If the avatar raises the wrong arm.")
+            }
         }
         .navigationTitle("Reversed directions")
         .navigationBarTitleDisplayMode(.inline)

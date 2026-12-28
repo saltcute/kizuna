@@ -30,16 +30,19 @@ final class CameraSource {
 
 private final class SessionDelegate: NSObject, ARSessionDelegate, Sendable {
     private let engine: TrackingEngine
+    private let body: BodyTracker
     private let onProblem: @Sendable (String?) -> Void
 
     init(engine: TrackingEngine, onProblem: @escaping @Sendable (String?) -> Void) {
         self.engine = engine
+        body = BodyTracker(engine: engine)
         self.onProblem = onProblem
     }
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
         guard let face = frame.anchors.lazy.compactMap({ $0 as? ARFaceAnchor }).first, face.isTracked else {
             engine.ingest(TrackingFrame(time: frame.timestamp, faceFound: false, position: .zero, rotation: .identity))
+            body.offer(frame, up: nil)
             return
         }
         // Always portrait, however the phone stands: calibration works out how it is turned.
@@ -53,6 +56,7 @@ private final class SessionDelegate: NSObject, ARSessionDelegate, Sendable {
             leftEye: ARKitPose.eye(face.leftEyeTransform),
             rightEye: ARKitPose.eye(face.rightEyeTransform),
             blendShapes: BlendShapes(arkit: face.blendShapes)))
+        body.offer(frame, up: pose.up)
     }
 
     func session(_ session: ARSession, didFailWithError error: any Error) {

@@ -38,6 +38,7 @@ struct TrackView: View {
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
+                if let body = s.body { BodyRow(status: body) }
             } else {
                 Label("Starting the camera…", systemImage: "camera")
                     .foregroundStyle(.secondary)
@@ -110,6 +111,34 @@ struct TrackView: View {
             }
         }
         .disabled(model.snapshot == nil)
+    }
+}
+
+private struct BodyRow: View {
+    var status: BodyStatus
+
+    var body: some View {
+        HStack {
+            Label {
+                Text(text)
+            } icon: {
+                Image(systemName: status.leftArm || status.rightArm ? "checkmark.circle.fill" : "questionmark.circle")
+                    .foregroundStyle(status.leftArm || status.rightArm ? .green : .secondary)
+            }
+            Spacer()
+            Text("\(Int(status.detectionsPerSecond)) fps")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var text: String {
+        switch (status.leftArm, status.rightArm) {
+        case (true, true): "Tracking both arms"
+        case (true, false): "Tracking your left arm"
+        case (false, true): "Tracking your right arm"
+        case (false, false): "No arms in view"
+        }
     }
 }
 

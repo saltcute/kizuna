@@ -42,6 +42,33 @@ final class CalibrationUITests: XCTestCase {
         XCTAssert(app.buttons["Calibrate position"].waitForExistence(timeout: 5))
     }
 
+    func testUpperBodyIsOptional() {
+        XCTAssert(app.buttons["Calibrate position"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Tracking both arms"].exists)
+        app.tabBars.buttons["Settings"].tap()
+        set("Send VMC protocol", on: true)
+        set("Track upper body", on: true)
+        snapshot("upper-body-settings")
+        app.tabBars.buttons["Track"].tap()
+        XCTAssert(app.staticTexts["Tracking both arms"].waitForExistence(timeout: 5))
+        snapshot("upper-body")
+        // Settings are kept between runs.
+        app.tabBars.buttons["Settings"].tap()
+        set("Track upper body", on: false)
+        set("Send VMC protocol", on: false)
+        app.tabBars.buttons["Track"].tap()
+        XCTAssert(app.staticTexts["Tracking both arms"].waitForNonExistence(timeout: 5))
+    }
+
+    private func set(_ name: String, on: Bool) {
+        let toggle = app.switches[name].firstMatch
+        for _ in 0..<4 where !toggle.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<4 where !toggle.isHittable { app.swipeDown(velocity: .slow) }
+        // The row is the switch for accessibility, but only its knob reacts.
+        if (toggle.value as? String == "1") != on { toggle.switches.firstMatch.tap() }
+        XCTAssertEqual(toggle.value as? String, on ? "1" : "0")
+    }
+
     private func snapshot(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
