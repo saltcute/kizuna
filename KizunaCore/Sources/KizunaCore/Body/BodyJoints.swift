@@ -45,6 +45,13 @@ public enum ScreenEdge: CaseIterable, Sendable {
         }
     }
 
+    /// The edge after the phone has moved. Keeps this one until another is clearly up, so that a phone
+    /// standing at 45° or lying flat doesn't flicker between two.
+    public func next(up: Vec3) -> ScreenEdge {
+        let other = ScreenEdge(up: up)
+        return simd_dot(up, other.up) > simd_dot(up, self.up) + 0.25 ? other : self
+    }
+
     private var up: Vec3 {
         switch self {
         case .top: Vec3(0, 1, 0)

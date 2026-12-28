@@ -15,8 +15,15 @@ public final class BodyDetector {
     /// How far apart the two requests may place a joint, in shoulder widths, before it counts as unseen.
     private static let maxDisagreement = 0.6
 
-    // Vision's 3D request follows a body from picture to picture, so it has to be the same object.
-    private let pose3D = VNDetectHumanBodyPose3DRequest()
+    /// Follows a body from picture to picture, so it is kept. But it can't take a picture of another
+    /// shape than its first one, as when the phone is turned: from then on it fails every time.
+    private var pose3D = VNDetectHumanBodyPose3DRequest()
+    private var shape: Shape?
+
+    private struct Shape: Equatable {
+        var upEdge: ScreenEdge
+        var width, height: Int
+    }
     private let pose2D = VNDetectHumanBodyPoseRequest()
 
     public init() {}
@@ -30,16 +37,26 @@ public final class BodyDetector {
             case .bottom: .left
             case .left: .up
             }
-        return try joints(VNImageRequestHandler(cvPixelBuffer: image, orientation: orientation), upEdge)
+        return try joints(
+            VNImageRequestHandler(cvPixelBuffer: image, orientation: orientation),
+            Shape(upEdge: upEdge, width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image)))
     }
 
     /// An upright photo, as if the phone had taken it standing upright.
     public func joints(in photo: CGImage) throws -> BodyJoints {
-        try joints(VNImageRequestHandler(cgImage: photo), .top)
+        try joints(VNImageRequestHandler(cgImage: photo), Shape(upEdge: .top, width: photo.width, height: photo.height))
     }
 
-    private func joints(_ handler: VNImageRequestHandler, _ upEdge: ScreenEdge) throws -> BodyJoints {
-        try handler.perform([pose3D, pose2D])
+    private func joints(_ handler: VNImageRequestHandler, _ shape: Shape) throws -> BodyJoints {
+        if shape != self.shape { pose3D = VNDetectHumanBodyPose3DRequest() }
+        self.shape = shape
+        do {
+            try handler.perform([pose3D, pose2D])
+        } catch {
+            // Start afresh rather than fail forever.
+            self.shape = nil
+            throw error
+        }
         guard let body = pose3D.results?.first else { return BodyJoints() }
 
         // `cameraRelativePosition` leaves out the camera's rotation, so apply the matrix here. With
@@ -71,7 +88,7 @@ public final class BodyDetector {
                 let position = try? body.recognizedPoint(name).position
             else { return nil }
             let c = camera * position.columns.3
-            return upEdge.canonical(Vec3(Double(c.x), Double(c.y), Double(c.z)))
+            return shape.upEdge.canonical(Vec3(Double(c.x), Double(c.y), Double(c.z)))
         }
         return BodyJoints(
             leftShoulder: joint(.leftShoulder, .leftShoulder), leftElbow: joint(.leftElbow, .leftElbow),

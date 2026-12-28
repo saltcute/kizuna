@@ -17,7 +17,7 @@ final class BodyTracker: @unchecked Sendable {
 
     /// Call for every frame. `up` is nil when it isn't known; the last one is kept.
     func offer(_ frame: ARFrame, up: Vec3?) {
-        if let up { upEdge = ScreenEdge(up: up) }
+        if let up { upEdge = upEdge.next(up: up) }
         guard engine.wantsBody, !isBusy, frame.timestamp >= notBefore, let interval = Self.interval else { return }
         isBusy = true
         notBefore = frame.timestamp + interval

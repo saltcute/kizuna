@@ -1,3 +1,4 @@
+import CoreVideo
 import Foundation
 import simd
 import Testing
@@ -129,6 +130,25 @@ struct BodyTests {
         #expect(without.keys.sorted() == ["Head", "Spine"])
         let with = VMCTests().bones(VMC.messages(outputFrame(body: settle(Pose().joints())), settings: VMCSettings()))
         #expect(with.keys.sorted() == ["Head", "LeftLowerArm", "LeftUpperArm", "RightLowerArm", "RightUpperArm", "Spine"])
+    }
+
+    @Test func theScreenEdgeDoesNotFlicker() {
+        #expect(ScreenEdge.top.next(up: Vec3(0.75, 0.66, 0)) == .top)
+        #expect(ScreenEdge.right.next(up: Vec3(0.66, 0.75, 0)) == .right)
+        #expect(ScreenEdge.right.next(up: Vec3(0.1, 0.05, 1)) == .right)
+        #expect(ScreenEdge.top.next(up: Vec3(0.9, 0.4, 0)) == .right)
+        #expect(ScreenEdge.top.next(up: Vec3(0, -1, 0)) == .bottom)
+    }
+
+    /// Vision's 3D request fails for good when the picture changes shape.
+    @Test func theDetectorSurvivesTurningThePhone() throws {
+        var buffer: CVPixelBuffer?
+        CVPixelBufferCreate(nil, 640, 480, kCVPixelFormatType_32BGRA, nil, &buffer)
+        let picture = try #require(buffer)
+        let detector = BodyDetector()
+        for edge in [ScreenEdge.top, .top, .right, .right, .bottom, .left, .top] {
+            #expect(try detector.joints(in: picture, upEdge: edge) == BodyJoints())
+        }
     }
 
     @Test func theScreenEdgeFollowsGravity() {
