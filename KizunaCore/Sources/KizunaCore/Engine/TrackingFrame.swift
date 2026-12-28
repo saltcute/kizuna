@@ -42,4 +42,6 @@ public struct OutputFrame: Sendable {
     public var blendShapes: BlendShapes
     /// Nil when the upper body isn't tracked.
     public var body: UpperBody?
+    /// The part of `pose.userPosition` that is leaning; the rest is moving. Nil if it can't be told.
+    public var lean: Vec3?
 }

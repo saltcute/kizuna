@@ -93,11 +93,14 @@ extension SyntheticFace {
         let left = Vec3(0.17, 0, 0), leftElbow = left + Vec3(0.12, -0.24 + 0.1 * wave, 0.08)
         let right = Vec3(-0.17, 0, 0), rightElbow = right + Vec3(-0.08, -0.26, 0.06)
         let hand = simd_normalize(Vec3(0.5 * sin(t * 3), 1, 0.3)) * 0.25 * wave + Vec3(0.02, -0.2, 0.14) * (1 - wave)
-        return BodyJoints(
+        var out = BodyJoints(
             leftShoulder: phone(left), leftElbow: phone(leftElbow), leftWrist: phone(leftElbow + hand),
             rightShoulder: phone(right), rightElbow: phone(rightElbow),
             rightWrist: t.truncatingRemainder(dividingBy: 8) < 4 ? phone(rightElbow + Vec3(0.05, 0.02, 0.24)) : nil,
             leftHand: openAndClose(t, along: hand))
+        // It leans, so the shoulders go less far than the head.
+        out.chest = r.transpose * Vec3(0, -0.25, lean * LeanEstimator.shoulderShare) + rest
+        return out
     }
 }
 

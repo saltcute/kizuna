@@ -76,6 +76,7 @@ public actor TrackingEngine {
     private var moved = PhoneMovedDetector()
     private var gesture = EyesClosedGesture()
     private var body = UpperBodySolver()
+    private var leaning = LeanEstimator()
     /// Still sent for a moment after the upper body is turned off, until the arms are down: receivers
     /// keep the last pose they got.
     private var bodyRestsAt: TimeInterval?
@@ -144,6 +145,7 @@ public actor TrackingEngine {
         turn = calibration.isCalibrated ? .top : edge
         updateCorrector()
         moved = PhoneMovedDetector()
+        leaning = LeanEstimator()
     }
 
     private func updateCorrector() {
@@ -203,7 +205,7 @@ public actor TrackingEngine {
         let now = now()
         guard let frame = synthetic?.face.frame(at: now) else { return }
         if tracksBody, syntheticRate.take(now, perSecond: clampedBodyRate), let joints = synthetic?.face.body(at: now) {
-            process(joints)
+            process(joints, head: lastFrame?.position)
         }
         process(frame)
     }
@@ -232,16 +234,22 @@ public actor TrackingEngine {
     }
 
     /// Handle one result of the body detector, whenever it is ready. Must be called on `queue`.
-    public nonisolated func ingest(_ joints: BodyJoints) {
-        assumeIsolated { $0.process(joints) }
+    /// - Parameter head: the raw head position in the same picture, if the face was found.
+    public nonisolated func ingest(_ joints: BodyJoints, head: Vec3? = nil) {
+        assumeIsolated { $0.process(joints, head: head) }
     }
 
     private var tracksBody: Bool { settings.tracksBody }
 
-    private func process(_ joints: BodyJoints) {
+    private func process(_ joints: BodyJoints, head: Vec3? = nil) {
         // A detection can finish after the setting was turned off, or before the first frame.
         guard tracksBody, let now = lastFrame?.time else { return }
         bodyTimes.append(now)
+        if let head, let chest = joints.chest, calibration.isCalibrated {
+            let c = corrector.calibration
+            let user = { (p: Vec3) in c.r * (self.settings.inputFlips.apply(position: p) - c.p0) }
+            leaning.push(head: user(head), shoulders: user(chest), at: now)
+        }
         body.push(settings.mirrorBody ? joints.mirrored(edge) : joints, r: corrector.calibration.r, at: now)
     }
 
@@ -290,7 +298,9 @@ public actor TrackingEngine {
             leftEye: frame.leftEye, rightEye: frame.rightEye,
             blendShapes: settings.calibration.applyFaceProfile
                 ? face?.apply(frame.blendShapes) ?? frame.blendShapes : frame.blendShapes,
-            body: upperBody(at: frame.time))
+            body: upperBody(at: frame.time),
+            lean: tracksBody && calibration.isCalibrated
+                ? leaning.lean(pose.userPosition, share: 1 - settings.vmc.bodyMove, at: frame.time) : nil)
         let sent = settings.mirrorTracking ? output.mirrored : output
         vts?.send(sent, at: now())
         vmc?.send(sent)

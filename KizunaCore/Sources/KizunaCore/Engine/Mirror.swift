@@ -41,6 +41,7 @@ extension OutputFrame {
         (out.leftEye, out.rightEye) = (rightEye.mirrored, leftEye.mirrored)
         out.blendShapes = blendShapes.mirrored
         out.body = body?.mirrored
+        out.lean = lean?.mirrored
         return out
     }
 }

@@ -19,7 +19,7 @@ public struct VMCSettings: Equatable, Sendable, Codable {
     /// this only rotation and expressions reach the avatar. Needs a calibration.
     public var bodyLean = true
     public var bodyLeanStrength = 1.0
-    /// How much of the head's offset moves the whole avatar (0–1); the rest leans it. The head's
+    /// Without a measurement: how much of the head's offset moves the whole avatar (0–1); the rest leans it. The head's
     /// position alone can't tell a lean from a chair that rolls.
     public var bodyMove = 0.7
     /// Also send LeftEye/RightEye bones. Off by default: Perfect Sync models already move the eyes
@@ -58,11 +58,13 @@ public enum VMC {
         ]
 
         // Always, or the avatar would stay where it was when this is turned down to 0.
-        let moved = frame.isCalibrated ? settings.flips.apply(position: frame.pose.userPosition) * settings.bodyMove : .zero
+        let user = frame.isCalibrated ? frame.pose.userPosition : .zero
+        let leaning = frame.isCalibrated ? frame.lean ?? user * (1 - settings.bodyMove) : .zero
+        let moved = settings.flips.apply(position: user - leaning)
         out.append(pose("/VMC/Ext/Root/Pos", "root", .identity, at: Vec3(-moved.x, 0, moved.z)))
 
         let head = unity(settings.flips.apply(Euler(frame.pose.rotation)).quaternion)
-        var spine = settings.bodyLean && frame.isCalibrated ? lean(frame.pose.userPosition, settings) : .identity
+        var spine = settings.bodyLean && frame.isCalibrated ? lean(leaning, settings) : .identity
         if let body = frame.body {
             spine = spine * unity(user: Quat(angle: body.torsoTurn * degreesToRadians, axis: Vec3(0, 1, 0)))
         }
@@ -98,7 +100,7 @@ public enum VMC {
 
     /// The spine rotation that carries the head from above the hips to its offset.
     private static func lean(_ user: Vec3, _ settings: VMCSettings) -> Quat {
-        let p = settings.flips.apply(position: user) * (1 - settings.bodyMove) * settings.bodyLeanStrength
+        let p = settings.flips.apply(position: user) * settings.bodyLeanStrength
         return simd_quaternion(Vec3(0, 1, 0), simd_normalize(Vec3(-p.x, torsoLength, p.z)))
     }
 

@@ -69,6 +69,10 @@ Mac (`kizuna-sim pose photo.jpg` repeats them).
   per second with the face still at 60 (2026-12-27, 25 s, not yet warm). On an iPhone XR 45 ms with the 2D
   fallback. It was hot at the time (thermal state serious), so the body was held to 5 per second, and
   the face came at 30 per second. **Unknown** when cool.
+- **Leaning or moving:** `LeanEstimator` compares the head with the chest, whose distance comes from
+  the TrueDepth depth map. Measured on an iPhone 17 (2026-12-27): leaning, the chest went 60–67% as far
+  as the head; rolling the chair, 94%. The gap between them was steady within 4 mm. The neutral gap is
+  learned whenever the head is within 4 cm of the calibrated position.
 - **Hands:** Vision only gives 21 flat points per hand. `HandFitter` bends a model hand until it fits
   them, helped by the bends' limits and the forearm's direction. A finger pointing at the camera stays
   hard to read, and hands far from the middle of the picture are seen at an angle that isn't corrected.
@@ -109,7 +113,7 @@ Source: <https://protocol.vmc.info/english>, and its Japanese pages for the pack
 - **Moving:** `/VMC/Ext/Root/Pos` (name `root`) moves the whole avatar by a share of the head's offset,
   left/right and forward/back; the rest leans the spine. Not the `Hips` bone's position: that includes
   the model's hip height, which Kizuna doesn't know. EVMC4U applies the root by default; VNyan's docs
-  don't mention it. **UNVERIFIED** in VNyan.
+  don't mention it, but it follows it (tried 2026-12-27).
 - **Upper body:** with "Track upper body", also `LeftUpperArm`, `LeftLowerArm`, `RightUpperArm` and
   `RightLowerArm`, and `Spine` turns with the shoulders. Rotations are relative to a T-pose, as in a
   normalized VRM model. With "Track hands and fingers", also `LeftHand`,

@@ -31,6 +31,13 @@ public final class BodyDetector {
             let size = SIMD2(Double(isTurned ? height : width), Double(isTurned ? width : height))
             return size / size.max()
         }
+
+        /// From an upright point (square units from the middle) to 0–1 from the top left of the picture
+        /// as delivered. Its longer side is the width.
+        func delivered(_ p: SIMD2<Double>) -> SIMD2<Double> {
+            let c = upEdge.upright.transpose * Vec3(p.x, p.y, 0)
+            return SIMD2(0.5 - c.y, 0.5 - c.x * Double(width) / Double(height))
+        }
     }
     private let pose2D = VNDetectHumanBodyPoseRequest()
 
@@ -59,7 +66,7 @@ public final class BodyDetector {
     /// `image` as ARKit's front camera delivers it: turned a quarter when the phone is upright, and
     /// mirrored. In it the left arm looks like a right one. Vision's 3D request refuses the mirrored
     /// orientations that would undo this, so the joints are put right afterwards.
-    public func joints(in image: CVPixelBuffer, upEdge: ScreenEdge, hands: Bool = false) throws -> BodyJoints {
+    public func joints(in image: CVPixelBuffer, upEdge: ScreenEdge, hands: Bool = false, depth: DepthPicture? = nil) throws -> BodyJoints {
         let orientation: CGImagePropertyOrientation =
             switch upEdge {
             case .top: .right
@@ -67,11 +74,12 @@ public final class BodyDetector {
             case .bottom: .left
             case .left: .down
             }
-        return try joints(
-            VNImageRequestHandler(cvPixelBuffer: image, orientation: orientation),
-            Shape(upEdge: upEdge, width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image),
-                isTurned: upEdge == .top || upEdge == .bottom),
-            isMirrored: true, hands: hands)
+        let shape = Shape(upEdge: upEdge, width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image),
+                isTurned: upEdge == .top || upEdge == .bottom)
+        var found = try joints(
+            VNImageRequestHandler(cvPixelBuffer: image, orientation: orientation), shape, isMirrored: true, hands: hands)
+        found.chest = depth.flatMap { chest($0, shape) }
+        return found
     }
 
     /// An upright photo, as if the phone had taken it standing upright.
@@ -145,6 +153,30 @@ public final class BodyDetector {
             leftWrist: joint(.leftWrist, .leftWrist), rightShoulder: joint(.rightShoulder, .rightShoulder),
             rightElbow: joint(.rightElbow, .rightElbow), rightWrist: joint(.rightWrist, .rightWrist))
         return (joints, wrists(of: person))
+    }
+
+    /// Where the shoulders of the nearest person really are, canonical phone frame.
+    private func chest(_ depth: DepthPicture, _ shape: Shape) -> Vec3? {
+        var best: (l: SIMD2<Double>, r: SIMD2<Double>, width: Double)?
+        for person in pose2D.results ?? [] {
+            guard let l = seen(.leftShoulder, of: person), let r = seen(.rightShoulder, of: person) else { continue }
+            let width = simd_length((l - r) * shape.unit)
+            if width > best?.width ?? 0.05 { best = (l, r, width) }
+        }
+        guard let best else { return nil }
+        // From the picture's middle, square units with the longer side 1.
+        let middle = SIMD2(0.5, 0.5)
+        let l = (best.l - middle) * shape.unit, r = (best.r - middle) * shape.unit
+        // On the chest below the collarbones, away from the shoulders' edges and the chin.
+        let down = SIMD2(0, -0.15 * best.width)
+        func distance(_ share: Double) -> Double? {
+            let p = l + (r - l) * share + down
+            return depth.distance(at: shape.delivered(p))
+        }
+        guard let a = distance(0.2), let b = distance(0.8), abs(a - b) < 0.3 else { return nil }
+        let z = (a + b) / 2, centre = (l + r) / 2 * z / depth.focal
+        // The picture is mirrored like ARKit's world, so only the depth changes its sign.
+        return shape.upEdge.upright.transpose * Vec3(centre.x, centre.y, z)
     }
 
     private func wrists(of person: VNHumanBodyPoseObservation) -> [SIMD2<Double>?] {

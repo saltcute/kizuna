@@ -14,6 +14,9 @@ public struct BodyJoints: Equatable, Sendable {
     public var rightHand: HandPose?
     /// False when the shoulders' depth isn't measured.
     public var torsoTurnIsKnown = true
+    /// The point between the shoulders, measured with the depth camera: unlike the joints, from the same
+    /// origin as the head's position.
+    public var chest: Vec3?
 
     public init(
         leftShoulder: Vec3? = nil, leftElbow: Vec3? = nil, leftWrist: Vec3? = nil,
@@ -40,6 +43,7 @@ public struct BodyJoints: Equatable, Sendable {
             rightShoulder: flip(leftShoulder), rightElbow: flip(leftElbow), rightWrist: flip(leftWrist),
             leftHand: rightHand?.mirrored(sideways), rightHand: leftHand?.mirrored(sideways))
         out.torsoTurnIsKnown = torsoTurnIsKnown
+        out.chest = flip(chest)
         return out
     }
 }
