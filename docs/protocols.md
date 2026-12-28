@@ -78,6 +78,10 @@ Mac (`kizuna-sim pose photo.jpg` repeats them).
   between head and chest, how far the chest goes in a lean, and what counts as facing forward. The
   hips are behind the desk, so they aren't measured themselves. First real run, iPhone 12 mini
   (iOS 27.3.1, 2026-12-27): the chest went 0.76 of the head's way, torso offset −0.5°.
+- **Face rate when hot:** Kizuna doesn't limit it; ARKit does. On an iPhone XR (iOS 18.7.13, thermal
+  state serious, 2026-12-28) every format gave 30 fps, also 720p at 60, and ARKit offers no capture
+  device to set for face tracking (`configurableCaptureDeviceForPrimaryCamera` is nil). Exposure was
+  1/60 s, so dim light is not the likely reason.
 - **Leaning or moving:** `LeanEstimator` compares the head with the chest, whose distance comes from
   the TrueDepth depth map. Measured on an iPhone 17 (2026-12-27): leaning, the chest went 60–67% as far
   as the head; rolling the chair, 94%. The gap between them was steady within 4 mm. The neutral gap is
