@@ -32,8 +32,8 @@ expected.
   - The camera pictures are mirrored as well: the face is where ARKit projects it.
 - **Left and right in the blendshapes are mirrored too.** On the iPhone 17 a wink with the left eye
   raised ARKit's `eyeBlinkRight` (2026-12-27), although the header says that is the face's right eye.
-  `CameraSource` swaps every Left/Right pair and the two eye rotations. Only the wink was tried; the
-  others, such as `jawLeft` and `mouthLeft`, follow from the same mirroring and are **UNVERIFIED**.
+  `CameraSource` swaps every Left/Right pair and the two eye rotations. Only the wink was tried first; the
+  others, such as `jawLeft` and `mouthLeft`, follow from the same mirroring. The user found all sides right afterwards.
 - **Names:** ARKit's string constants are `eyeBlink_L`, its property names `eyeBlinkLeft`. Kizuna
   maps the properties one by one.
 - **Up:** the world is aligned with gravity, so the view matrix also gives the up direction.
@@ -55,11 +55,14 @@ Mac (`kizuna-sim pose photo.jpg` repeats them).
   `cameraRelativePosition` leaves the rotation out, so it isn't used.
 - **Accuracy:** a mirrored photo gave the opposite torso turn within 5–12°. Distance from the camera is
   Vision's estimate; the TrueDepth data isn't used.
-- **Speed:** about 70 ms per picture on the Mac, nearly all of it the 3D request, whatever the picture
-  size. **Unknown on a phone**; the Track tab shows the rate.
+- **Speed:** about 70 ms per picture on the Mac. On an iPhone 17 about 17 ms, hands included, and 60
+  per second with the face still at 60 (2026-12-27, 25 s, not yet warm). Unknown on older phones.
+- **Hands:** Vision only gives 21 flat points per hand. `HandFitter` bends a model hand until it fits
+  them, helped by the bends' limits and the forearm's direction. A finger pointing at the camera stays
+  hard to read, and hands far from the middle of the picture are seen at an angle that isn't corrected.
 - **Mirrored pictures:** see ARKit above. Vision's 3D request fails with every mirrored orientation, so
-  it gets the picture upright but mirrored, and the joints are put right afterwards. Not yet checked
-  with real arms. If the avatar raises the wrong one: Settings → Fix a reversed direction → Swap left
+  it gets the picture upright but mirrored, and the joints are put right afterwards. Left and
+  right were confirmed live on an iPhone 17. If the avatar raises the wrong one: Settings → Fix a reversed direction → Swap left
   and right arms.
 
 ## VTube Studio iPhone protocol (output)
@@ -93,7 +96,9 @@ Source: <https://protocol.vmc.info/english>, and its Japanese pages for the pack
   are 0. The spine's lean is taken back out of the head, so the head keeps its tracked direction.
 - **Upper body:** with "Track upper body", also `LeftUpperArm`, `LeftLowerArm`, `RightUpperArm` and
   `RightLowerArm`, and `Spine` turns with the shoulders. Rotations are relative to a T-pose, as in a
-  normalized VRM model. Hands and fingers aren't sent. **UNVERIFIED** in a receiving app. A receiver
+  normalized VRM model. With "Track hands and fingers", also `LeftHand`,
+  `LeftThumbProximal` … `LeftLittleDistal` and the same for the right: Unity's names. The thumb's rest
+  direction differs between models. **UNVERIFIED** in a receiving app. A receiver
   that also applies bone positions would need that turned off, since Kizuna doesn't know the model's.
 - **Blendshape names:** the spec calls names case-sensitive and doesn't list ARKit's. PascalCase
   (`EyeBlinkLeft`) is the default, camelCase an option.

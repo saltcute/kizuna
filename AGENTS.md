@@ -51,8 +51,9 @@ Before committing: the core tests pass, and the app builds without warnings.
 - `KizunaCore/`: Swift package without UI or ARKit, so all of it is tested on the Mac.
   - `Math/`: pure. `HeadFrame` (frames, calibration, correction), `TurnAxis`, `Euler`, `ARKitPose`.
   - `Face/`: the 52 blendshapes and the face profile.
-  - `Body/`: the optional upper body. `BodyDetector` (Vision; joints from a picture) and
-    `UpperBodySolver` (joints → arm rotations, smoothing, resting pose).
+  - `Body/`: the optional upper body. `BodyDetector` (Vision; joints from a picture),
+    `HandFitter` (flat hand points → wrist and finger bends) and `UpperBodySolver` (joints → bone
+    rotations, smoothing, resting pose).
   - `Calibration/`: the two guided routines, as value types fed with frames. They have no timers;
     time comes from the frames.
   - `Protocols/`: pure encoders for VTS, VMC and OSC.
@@ -92,5 +93,7 @@ The Xcode project uses synchronized folders: new files in `Kizuna/` need no proj
 - **Spoken prompts and a get-ready delay:** the user has to lean in to press the button, and then
   looks at the monitor rather than at the phone.
 - **VMC sends a body lean** (Spine), since VMC has no head position.
-- **Upper body:** arms and torso turn over VMC, optional. The reference repo only corrects a head.
+- **Mirror tracking** is applied last (`OutputFrame.mirrored`), so calibration and the app's own
+  screens keep the real sides.
+- **Upper body:** arms, fingers and torso turn over VMC, optional. The reference repo only corrects a head.
 - **Not ported:** two-phone fusion, the web UI, the hotkey and VNyan triggers.

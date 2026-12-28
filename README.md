@@ -42,8 +42,11 @@ file, so don't commit that change.
    wide. Your relaxed face then sends 0, and closed eyes send 1.
 
 **Upper body** (optional, experimental, VMC only): turn on "Track upper body" in Settings to send your
-arms and the turn of your torso too. The phone has to see your elbows, so it needs more distance than
-for the face alone. Arms it can't see hang down. Hands and fingers aren't tracked.
+arms, the turn of your torso, and your hands and fingers too. The phone has to see your elbows and
+hands, so it needs more distance than for the face alone. What it can't see comes to rest. The body
+tracking rate (5–60 fps) is an upper limit; the Track tab shows the real one.
+
+**Mirror tracking** (Settings): the avatar moves like your reflection, in both protocols.
 
 The phone can stand in portrait or landscape. Turning it after calibrating keeps things roughly right,
 but calibrate again for the best result.
