@@ -19,15 +19,20 @@ Sources: the headers in the iOS 27.3 SDK (`ARFaceAnchor.h`, `ARCamera.h`).
 
 **First run on a phone** (2026-12-27, iPhone 17, iOS 27.2, held in the hand): about 60 fps over Wi-Fi,
 a plausible distance (43 cm), and eyes looking down while the head was tilted up against the phone, as
-expected. The directions below still need the live checklist.
+expected.
 
 - **Face space:** right-handed; x = the face's own left, y = up, z = out of the face.
-- **Camera space:** taken for portrait with `ARCamera.viewMatrix(for: .portrait)`. The header says z
-  points out of the screen, but drawing with that matrix needs a camera that looks along −z, at the
-  user. `ARKitPose` handles both: the face is always in front of the screen, so the sign of its z
-  tells which one it is.
-- **Left and right:** relative to the face. `eyeBlinkLeft` is the user's own left eye. (The
-  reference repo had this as unknown.)
+- **The world is mirrored,** like a selfie. With `ARCamera.viewMatrix(for: .portrait)`, x and y are the
+  screen's right and top, but z points into the screen while the user is at −z. Those axes are
+  left-handed, so everything ARKit reports is a mirror image: head position, turn and tilt.
+  `ARKitPose` undoes it. The matrices themselves are proper rotations, so they don't give it away.
+  - Seen 2026-12-27 on an iPhone 17 (iOS 27.2) in landscape: up was (−0.95, −0.02, −0.31) for the
+    motion sensor (screen right, top, out) and (−0.95, −0.02, +0.31) for ARKit. Before the fix, a
+    calibration put the camera on the left when it stood on the right.
+  - The camera pictures are mirrored as well: the face is where ARKit projects it.
+- **Left and right in the blendshapes: UNVERIFIED.** The header says `eyeBlinkRight` is the face's
+  right eye. But ARKit's left eye is on the side that is really the user's right, and `eyeLookOutLeft`
+  goes with looking to that side. So the names may be mirrored too. Wink to find out.
 - **Names:** ARKit's string constants are `eyeBlink_L`, its property names `eyeBlinkLeft`. Kizuna
   maps the properties one by one.
 - **Up:** the world is aligned with gravity, so the view matrix also gives the up direction.
@@ -51,9 +56,10 @@ Mac (`kizuna-sim pose photo.jpg` repeats them).
   Vision's estimate; the TrueDepth data isn't used.
 - **Speed:** about 70 ms per picture on the Mac, nearly all of it the 3D request, whatever the picture
   size. **Unknown on a phone**; the Track tab shows the rate.
-- **UNVERIFIED on a phone:** that ARKit's front camera pictures are turned a quarter and not mirrored.
-  If they are mirrored, the avatar raises the wrong arm: Settings → Fix a reversed direction → Swap
-  left and right arms.
+- **Mirrored pictures:** see ARKit above. Vision's 3D request fails with every mirrored orientation, so
+  it gets the picture upright but mirrored, and the joints are put right afterwards. Not yet checked
+  with real arms. If the avatar raises the wrong one: Settings → Fix a reversed direction → Swap left
+  and right arms.
 
 ## VTube Studio iPhone protocol (output)
 
@@ -113,7 +119,7 @@ Do this once with a phone. Record the results here with the date.
    "Camera" and note it here.
 2. **Calibrate with the phone about 30° to one side.** The result should name the right side and
    roughly the right angle. Leaning straight forward should draw a vertical blue line.
-3. **Blendshapes.** Wink your left eye: `eyeBlinkLeft` should rise.
+3. **Blendshapes.** Wink your left eye: which of `eyeBlinkLeft` and `eyeBlinkRight` rises?
 4. **VNyan, VTube Studio input.** Turn, nod, tilt, lean left, rise and lean forward. Note which
    signs are right, roll and position y/z above all.
 5. **A VMC receiver.** The same six movements, with "Lean the body" on.

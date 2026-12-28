@@ -134,9 +134,9 @@ struct ARKitPoseTests {
     private let view = matrix_identity_float4x4
 
     @Test func aFaceLookingAtThePhoneIsNeutral() {
-        // 50 cm in front of the camera (−z), toward the user's own left: the camera's right (+x).
+        // 50 cm in front of the screen, toward its right and top edges.
         let head = ARKitPose.head(view: view, face: matrix(none, [0.1, 0.05, -0.5]))
-        expectClose(head.position, Vec3(-0.1, 0.05, 0.5))
+        expectClose(head.position, Vec3(0.1, 0.05, 0.5))
         expectClose(head.rotation, .identity)
     }
 
@@ -145,33 +145,43 @@ struct ARKitPoseTests {
             let q = simd_quatf(angle: 20 * .pi / 180, axis: axis)
             return Euler(ARKitPose.head(view: view, face: matrix(q, [0, 0, -0.5])).rotation)
         }
-        // Face space: x = own left, y = up, z = nose. About +y the nose goes to the own left.
-        expectClose(euler([0, 1, 0]).yaw, 20, 1e-4)
-        // About +x (own left) the nose goes down.
+        // Face space: x = to the right on the screen, which is the user's right; y = up, z = nose.
+        // About +y the nose goes to the user's right.
+        expectClose(euler([0, 1, 0]).yaw, -20, 1e-4)
+        // About +x the nose goes down.
         expectClose(euler([1, 0, 0]).pitch, -20, 1e-4)
-        // About +z (nose) the top of the head goes to the own right.
-        expectClose(euler([0, 0, 1]).roll, -20, 1e-4)
+        // About +z the top of the head goes to the user's left.
+        expectClose(euler([0, 0, 1]).roll, 20, 1e-4)
     }
 
-    @Test func upFollowsTheViewMatrix() {
-        let face = matrix(none, [0, 0, -0.5])
-        expectClose(ARKitPose.head(view: view, face: face).up, Vec3(0, 1, 0))
-        // Phone leaning back 30°, screen tilted up: up is partly out of the screen.
-        let camera = matrix(simd_quatf(angle: 30 * .pi / 180, axis: [1, 0, 0]), .zero)
-        let up = ARKitPose.head(view: camera.inverse, face: camera * face).up
-        expectClose(up, Vec3(0, cos(.pi / 6), 0.5), 1e-5)
+    /// Measured on an iPhone 17 standing in landscape with the camera on the user's right.
+    @Test func upAgreesWithTheMotionSensor() {
+        let up = simd_normalize(SIMD3<Float>(-0.95, -0.02, 0.31))
+        let camera = matrix(simd_quatf(from: up, to: [0, 1, 0]), .zero)
+        let head = ARKitPose.head(view: camera.inverse, face: camera * matrix(none, [-0.07, -0.07, -0.67]))
+        // Screen right, top, out of the screen.
+        expectClose(head.up, simd_normalize(Vec3(-0.95, -0.02, -0.31)), 1e-5)
+        expectClose(head.position, Vec3(-0.07, -0.07, 0.67), 1e-5)
+        // Leaning straight at the phone's back wall: the camera is to the right of the head.
+        let calibration = PhoneCalibration(
+            r: try! HeadFrame.build(rest: head.position, lean: head.position - Vec3(0, 0, 0.1), up: head.up, minLean: 0.05).get(),
+            p0: head.position, h0: .identity, up: head.up)
+        #expect(calibration.phoneDirection.left < -3)
     }
 
-    @Test func eitherCameraZGivesTheSamePose() {
-        // The same scene, with a camera whose z points out of the screen instead.
-        let camera = matrix(simd_quatf(angle: 0.3, axis: simd_normalize([1, 2, 0.5])), [0.2, 1, 3])
-        let face = camera * matrix(simd_quatf(angle: 0.5, axis: simd_normalize([0.3, 1, 0.2])), [0.1, 0.05, -0.5])
-        let turned = camera * matrix(simd_quatf(angle: .pi, axis: [0, 1, 0]), .zero)
-        let a = ARKitPose.head(view: camera.inverse, face: face)
-        let b = ARKitPose.head(view: turned.inverse, face: face)
-        expectClose(a.position, b.position, 1e-5)
-        expectClose(a.rotation, b.rotation, 1e-3)
-        expectClose(a.up, b.up, 1e-5)
-        #expect(a.position.z > 0)
+    /// The whole chain: a real scene, mirrored as ARKit does it, must come out as it really is.
+    @Test(arguments: [0.0, 90, -90]) func aMirroredSceneComesOutRight(roll: Double) {
+        let rig = Rig(yaw: 25, pitch: 10, roll: roll)
+        let user = Vec3(0.08, -0.03, 0.1), turn = Euler(yaw: 20, pitch: -8, roll: 5).quaternion
+        let s = Mat3(diagonal: Vec3(1, 1, -1))
+        let position = s * rig.position(user), rotation = Quat(s * Mat3(rig.rotation(turn)) * s)
+        // A world whose y is up, as gravity alignment makes it.
+        let toWorld = simd_quatd(from: simd_normalize(s * rig.up), to: Vec3(0, 1, 0))
+        let camera = matrix(simd_quatf(vector: simd_float4(toWorld.vector)), [0.3, 1, 2])
+        let face = camera * matrix(simd_quatf(vector: simd_float4(rotation.vector)), SIMD3<Float>(position))
+        let head = ARKitPose.head(view: camera.inverse, face: face)
+        expectClose(head.position, rig.position(user), 1e-5)
+        expectClose(head.rotation, rig.rotation(turn), 1e-3)
+        expectClose(head.up, rig.up, 1e-5)
     }
 }

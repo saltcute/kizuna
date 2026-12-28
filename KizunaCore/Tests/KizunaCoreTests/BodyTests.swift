@@ -120,9 +120,15 @@ struct BodyTests {
     @Test func aMirroredPictureCanBePutRight() {
         let pose = Pose(turn: 15, leftUpper: Vec3(0.2, -1, 0), leftLower: Vec3(0, 0, 1), rightUpper: Vec3(-1, 1, 0), rightLower: Vec3(0, 1, 0.5))
         let joints = pose.joints()
-        #expect(joints.mirrored != joints && joints.mirrored.mirrored == joints)
+        #expect(joints.mirrored(.top) != joints && joints.mirrored(.top).mirrored(.top) == joints)
         // The left hand is up in the mirrored picture.
-        #expect(joints.mirrored.leftWrist!.y > joints.mirrored.leftShoulder!.y)
+        #expect(joints.mirrored(.top).leftWrist!.y > joints.mirrored(.top).leftShoulder!.y)
+        // In landscape up is along x, and has to stay up.
+        let landscape = pose.joints(Rig(roll: 90))
+        let edge = ScreenEdge.top.next(up: Rig(roll: 90).up)
+        #expect(edge == .right || edge == .left)
+        let up = Rig(roll: 90).up, m = landscape.mirrored(edge)
+        #expect(simd_dot(m.leftWrist! - m.leftShoulder!, up) > 0.2)
     }
 
     @Test func bonesAreOnlySentWithABody() {

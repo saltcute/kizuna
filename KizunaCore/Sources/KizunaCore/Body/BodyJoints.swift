@@ -23,8 +23,10 @@ public struct BodyJoints: Equatable, Sendable {
     }
 
     /// What the same person looks like in a mirrored picture: a left arm becomes a right arm.
-    public var mirrored: BodyJoints {
-        let flip = { (v: Vec3?) in v.map { $0 * Vec3(-1, 1, 1) } }
+    /// `upEdge` tells what is sideways.
+    func mirrored(_ upEdge: ScreenEdge) -> BodyJoints {
+        let sideways = upEdge.upright.transpose * Mat3(diagonal: Vec3(-1, 1, 1)) * upEdge.upright
+        let flip = { (v: Vec3?) in v.map { sideways * $0 } }
         return BodyJoints(
             leftShoulder: flip(rightShoulder), leftElbow: flip(rightElbow), leftWrist: flip(rightWrist),
             rightShoulder: flip(leftShoulder), rightElbow: flip(leftElbow), rightWrist: flip(leftWrist))

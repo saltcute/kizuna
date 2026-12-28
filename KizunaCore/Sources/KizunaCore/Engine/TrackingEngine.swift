@@ -229,7 +229,7 @@ public actor TrackingEngine {
         // A detection can finish after the setting was turned off, or before the first frame.
         guard tracksBody, let now = lastFrame?.time else { return }
         bodyTimes.append(now)
-        body.push(settings.mirrorBody ? joints.mirrored : joints, r: corrector.calibration.r, at: now)
+        body.push(settings.mirrorBody ? joints.mirrored(edge) : joints, r: corrector.calibration.r, at: now)
     }
 
     private func upperBody(at now: TimeInterval) -> UpperBody? {

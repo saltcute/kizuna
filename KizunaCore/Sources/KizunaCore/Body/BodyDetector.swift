@@ -28,26 +28,30 @@ public final class BodyDetector {
 
     public init() {}
 
-    /// `image` as the sensor delivers it: turned a quarter when the phone is upright, not mirrored.
+    /// `image` as ARKit's front camera delivers it: turned a quarter when the phone is upright, and
+    /// mirrored. In it the left arm looks like a right one. Vision's 3D request refuses the mirrored
+    /// orientations that would undo this, so the joints are put right afterwards.
     public func joints(in image: CVPixelBuffer, upEdge: ScreenEdge) throws -> BodyJoints {
         let orientation: CGImagePropertyOrientation =
             switch upEdge {
             case .top: .right
-            case .right: .down
+            case .right: .up
             case .bottom: .left
-            case .left: .up
+            case .left: .down
             }
         return try joints(
             VNImageRequestHandler(cvPixelBuffer: image, orientation: orientation),
-            Shape(upEdge: upEdge, width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image)))
+            Shape(upEdge: upEdge, width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image)),
+            isMirrored: true)
     }
 
     /// An upright photo, as if the phone had taken it standing upright.
     public func joints(in photo: CGImage) throws -> BodyJoints {
-        try joints(VNImageRequestHandler(cgImage: photo), Shape(upEdge: .top, width: photo.width, height: photo.height))
+        try joints(VNImageRequestHandler(cgImage: photo), Shape(upEdge: .top, width: photo.width, height: photo.height),
+            isMirrored: false)
     }
 
-    private func joints(_ handler: VNImageRequestHandler, _ shape: Shape) throws -> BodyJoints {
+    private func joints(_ handler: VNImageRequestHandler, _ shape: Shape, isMirrored: Bool) throws -> BodyJoints {
         if shape != self.shape { pose3D = VNDetectHumanBodyPose3DRequest() }
         self.shape = shape
         do {
@@ -90,9 +94,10 @@ public final class BodyDetector {
             let c = camera * position.columns.3
             return shape.upEdge.canonical(Vec3(Double(c.x), Double(c.y), Double(c.z)))
         }
-        return BodyJoints(
+        let joints = BodyJoints(
             leftShoulder: joint(.leftShoulder, .leftShoulder), leftElbow: joint(.leftElbow, .leftElbow),
             leftWrist: joint(.leftWrist, .leftWrist), rightShoulder: joint(.rightShoulder, .rightShoulder),
             rightElbow: joint(.rightElbow, .rightElbow), rightWrist: joint(.rightWrist, .rightWrist))
+        return isMirrored ? joints.mirrored(shape.upEdge) : joints
     }
 }
