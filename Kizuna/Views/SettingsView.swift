@@ -21,6 +21,15 @@ struct SettingsView: View {
                 } footer: {
                     Text("The avatar moves like your reflection: raise your left arm and it raises its right one. The Track and Blendshapes tabs keep showing your real sides.")
                 }
+                Section {
+                    VStack(alignment: .leading) {
+                        LabeledContent("Smoothing", value: model.settings.smoothing == 0
+                            ? "Off" : model.settings.smoothing.formatted(.percent.precision(.fractionLength(0))))
+                        Slider(value: $model.settings.smoothing, in: 0...1, step: 0.1) { Text("Smoothing") }
+                    }
+                } footer: {
+                    Text("Steadies the head and the eyes. Higher is calmer, but slow movements lag more.")
+                }
                 positionSection($model.settings)
                 faceSection($model.settings.calibration)
                 Section {

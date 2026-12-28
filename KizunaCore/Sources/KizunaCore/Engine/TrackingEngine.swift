@@ -75,6 +75,7 @@ public actor TrackingEngine {
     private var running: Running?
     private var moved = PhoneMovedDetector()
     private var gesture = EyesClosedGesture()
+    private var smoother = HeadSmoother()
     private var body = UpperBodySolver()
     private var leaning = LeanEstimator()
     private var bodyCalibrator = BodyCalibrator()
@@ -146,6 +147,7 @@ public actor TrackingEngine {
         self.calibration = calibration
         turn = calibration.isCalibrated ? .top : edge
         updateCorrector()
+        smoother.reset()
         moved = PhoneMovedDetector()
         leaning = LeanEstimator(calibration.body)
     }
@@ -162,6 +164,7 @@ public actor TrackingEngine {
         guard new != turn else { return }
         turn = new
         updateCorrector()
+        smoother.reset()
     }
 
     public func use(_ face: FaceProfile?) { self.face = face }
@@ -303,14 +306,16 @@ public actor TrackingEngine {
         if wantsCalibration && settings.eyesClosedGesture && running == nil { startHeadCalibration() }
 
         let pose = corrector.correct(position: frame.position, rotation: frame.rotation)
-        let output = OutputFrame(
+        var output = OutputFrame(
             time: frame.time, faceFound: frame.faceFound, pose: pose, isCalibrated: calibration.isCalibrated,
             leftEye: frame.leftEye, rightEye: frame.rightEye,
             blendShapes: settings.calibration.applyFaceProfile
                 ? face?.apply(frame.blendShapes) ?? frame.blendShapes : frame.blendShapes,
-            body: upperBody(at: frame.time),
-            lean: tracksBody && calibration.isCalibrated
-                ? leaning.lean(pose.userPosition, share: 1 - settings.vmc.bodyMove, at: frame.time) : nil)
+            body: upperBody(at: frame.time))
+        smoother.apply(to: &output, strength: settings.smoothing)
+        if tracksBody && calibration.isCalibrated {
+            output.lean = leaning.lean(output.pose.userPosition, share: 1 - settings.vmc.bodyMove, at: frame.time)
+        }
         let sent = settings.mirrorTracking ? output.mirrored : output
         vts?.send(sent, at: now())
         vmc?.send(sent)

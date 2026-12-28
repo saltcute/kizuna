@@ -93,6 +93,8 @@ The Xcode project uses synchronized folders: new files in `Kizuna/` need no proj
 - **Spoken prompts and a get-ready delay:** the user has to lean in to press the button, and then
   looks at the monitor rather than at the phone.
 - **VMC moves the root and leans the Spine**, since VMC has no head position.
+- **Smoothing:** a One Euro filter steadies the head and the eye rotations (`HeadSmoother`), after the
+  correction, so calibration sees raw data. Blendshapes are not smoothed. 0 is an exact passthrough.
 - **Mirror tracking** is applied last (`OutputFrame.mirrored`), so calibration and the app's own
   screens keep the real sides.
 - **Upper body:** arms, fingers and torso turn over VMC, optional. The reference repo only corrects a head.

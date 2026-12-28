@@ -40,6 +40,15 @@ expected.
 - **Landscape:** the portrait view matrix is used however the phone stands, so the frame is fixed to
   the phone. `ScreenEdge` works out from gravity which edge is up.
 
+- **The head pose is noisy.** iPhone 12 mini (iOS 27.3.1, 2026-12-28), read from the VTube Studio stream
+  over USB, user still: about 0.04° and 0.03 cm in depth at 50–65 cm, 0.09–0.14° and 0.3 cm beyond 1 m. The
+  near sample was only 3 s and the light wasn't controlled. The synthetic face through the same engine had
+  0.001°. `HeadSmoother` steadies it.
+- **The 12 mini is noisier than an XR.** Both unsmoothed, user still, beyond 1 m, 20 s each (2026-12-28; the
+  same spot and light were asked for, not checked): yaw / pitch 0.067° / 0.085° on the 12 mini (iOS 27.3.1)
+  against 0.026° / 0.033° on the XR (iOS 18.7), depth 0.19 cm against 0.045 cm. **Unknown** whether that is this
+  one phone, the model or the iOS version.
+
 ## Upper body (input, optional)
 
 Sources: the Vision headers in the iOS 27.3 SDK, and measurements on four public-domain portraits on a

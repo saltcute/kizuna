@@ -10,6 +10,8 @@ public struct Settings: Equatable, Sendable, Codable {
     public var mirrorBody = false
     /// Send everything as a mirror image of the user.
     public var mirrorTracking = false
+    /// Steadies the head and the gaze: 0 (off, exact passthrough) to 1. More is steadier but lags more.
+    public var smoothing = 0.5
     /// How often to look for the body, times per second. A ceiling: a slow or hot phone does less.
     public var bodyRate = 30
     public static let bodyRates = 5...60
