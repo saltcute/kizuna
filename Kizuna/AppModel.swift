@@ -126,6 +126,13 @@ final class AppModel {
         return withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
     }()
 
+    /// `-tooDark YES`, for the UI tests.
+    private static var demoFace: SyntheticFace {
+        var face = SyntheticFace()
+        if UserDefaults.standard.bool(forKey: "tooDark") { face.light = CameraLight(iso: 1600, exposure: 1.0 / 61) }
+        return face
+    }
+
     // MARK: Lifecycle
 
     func resume() {
@@ -138,7 +145,7 @@ final class AppModel {
         LocalAddress.askForAccess()
         inOrder { [engine, camera] in
             await engine.start()
-            if let camera { camera.start() } else { await engine.startSyntheticFace() }
+            if let camera { camera.start() } else { await engine.startSyntheticFace(Self.demoFace) }
         }
     }
 

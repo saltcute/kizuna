@@ -44,6 +44,8 @@ public struct EngineSnapshot: Sendable {
     /// Nil when the upper body isn't tracked.
     public var body: BodyStatus?
     public var phoneMayHaveMoved: Bool
+    /// The camera's settings while it is too dark for steady tracking, else nil.
+    public var lowLight: CameraLight?
 }
 
 /// Source → correction → outputs. Runs on its own serial queue, which is also the queue ARKit and
@@ -75,6 +77,7 @@ public actor TrackingEngine {
     private var running: Running?
     private var moved = PhoneMovedDetector()
     private var gesture = EyesClosedGesture()
+    private var lowLight = LowLightDetector()
     private var smoother = HeadSmoother()
     private var body = UpperBodySolver()
     private var leaning = LeanEstimator()
@@ -301,6 +304,7 @@ public actor TrackingEngine {
         }
 
         moved.push(frame, calibration: calibration)
+        lowLight.push(frame.light, at: frame.time)
         let wantsCalibration = gesture.push(frame)
         advanceCalibration(frame)
         if wantsCalibration && settings.eyesClosedGesture && running == nil { startHeadCalibration() }
@@ -403,7 +407,8 @@ public actor TrackingEngine {
                     leftHand: $0.left.hand?.isTracked, rightHand: $0.right.hand?.isTracked,
                     detectionsPerSecond: Double(bodyTimes.count))
             },
-            phoneMayHaveMoved: moved.mayHaveMoved && running == nil)
+            phoneMayHaveMoved: moved.mayHaveMoved && running == nil,
+            lowLight: lowLight.isDark ? frame.light : nil)
     }
 
     // MARK: Outputs

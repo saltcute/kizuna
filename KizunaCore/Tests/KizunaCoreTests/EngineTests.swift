@@ -276,3 +276,37 @@ struct StorageTests {
         #expect(list.placements.count == 1 && list.active.name == "Default")
     }
 }
+
+struct LowLightTests {
+    /// Whether it counts as dark after each ISO has lasted for its seconds.
+    func dark(_ steps: [(iso: Double, seconds: Double)]) -> [Bool] {
+        var d = LowLightDetector(), t = 0.0
+        return steps.map { step in
+            for _ in 0..<Int(step.seconds * 60) {
+                d.push(CameraLight(iso: step.iso, exposure: 1.0 / 61), at: t)
+                t += 1.0 / 60
+            }
+            return d.isDark
+        }
+    }
+
+    @Test func onlyLastingDarknessCounts() {
+        #expect(dark([(1600, 2), (640, 1), (1600, 2), (1600, 2)]) == [false, false, false, true])
+        #expect(dark([(640, 10)]) == [false])
+    }
+
+    @Test func itDoesNotFlickerBetweenTheLimits() {
+        #expect(dark([(900, 5), (1600, 4), (900, 5), (640, 2), (640, 2)]) == [false, true, true, true, false])
+    }
+
+    @Test func theSnapshotTellsTheCameraSettings() async {
+        let engine = TrackingEngine(), light = CameraLight(iso: 1600, exposure: 1.0 / 61)
+        engine.queue.sync {
+            for i in 0...240 {
+                engine.ingest(TrackingFrame(
+                    time: Double(i) / 60, faceFound: i % 2 == 0, position: Vec3(0, 0, 0.5), rotation: .identity, light: light))
+            }
+        }
+        for await s in engine.snapshots.prefix(1) { #expect(s.lowLight == light) }
+    }
+}

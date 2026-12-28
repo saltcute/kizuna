@@ -60,6 +60,7 @@ struct TrackView: View {
                     }
                 }
             }
+            if let light = model.snapshot?.lowLight { LowLightRow(light: light) }
             if let problem = model.saveProblem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill")
                     .symbolRenderingMode(.multicolor)
@@ -116,6 +117,28 @@ struct TrackView: View {
             }
         }
         .disabled(model.snapshot == nil)
+    }
+}
+
+private struct LowLightRow: View {
+    var light: CameraLight
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Your environment could be too dark for steady tracking.")
+                Group {
+                    // Verbatim, because ISO is written without a thousands separator.
+                    Text(verbatim: "ISO: \(Int(light.iso)) (target: \(Int(LowLightDetector.targetISO)) or lower)")
+                    if light.exposure > 0 { Text("Exposure: 1/\(Int((1 / light.exposure).rounded())) s") }
+                }
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").symbolRenderingMode(.multicolor)
+        }
     }
 }
 

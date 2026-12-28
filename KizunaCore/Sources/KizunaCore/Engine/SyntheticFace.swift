@@ -11,6 +11,9 @@ public struct SyntheticFace: Sendable {
         case still, leanForward, turnHead, closeEyes, openWide
     }
 
+    /// What to report as the camera's settings.
+    public var light: CameraLight?
+
     private let r: Mat3
     private let rest: Vec3
     private let h0: Quat
@@ -73,7 +76,7 @@ public struct SyntheticFace: Sendable {
 
         return TrackingFrame(
             time: t, faceFound: true, position: r.transpose * user + rest, rotation: h0 * turn,
-            up: r.transpose * Vec3(0, 1, 0), blendShapes: shapes)
+            up: r.transpose * Vec3(0, 1, 0), blendShapes: shapes, light: light)
     }
 }
 

@@ -1,4 +1,5 @@
 import ARKit
+import ImageIO
 import KizunaCore
 
 /// Runs ARKit face tracking and hands every frame to the engine, on the engine's queue.
@@ -48,7 +49,8 @@ private final class SessionDelegate: NSObject, ARSessionDelegate, Sendable {
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
         guard let face = frame.anchors.lazy.compactMap({ $0 as? ARFaceAnchor }).first, face.isTracked else {
-            engine.ingest(TrackingFrame(time: frame.timestamp, faceFound: false, position: .zero, rotation: .identity))
+            engine.ingest(TrackingFrame(time: frame.timestamp, faceFound: false, position: .zero, rotation: .identity,
+                light: CameraLight(frame)))
             body.offer(frame, head: nil)
             return
         }
@@ -64,7 +66,8 @@ private final class SessionDelegate: NSObject, ARSessionDelegate, Sendable {
             // ARKit sees a mirrored face, so its left eye is the user's right one.
             leftEye: ARKitPose.eye(face.rightEyeTransform),
             rightEye: ARKitPose.eye(face.leftEyeTransform),
-            blendShapes: BlendShapes(arkit: face.blendShapes)))
+            blendShapes: BlendShapes(arkit: face.blendShapes),
+            light: CameraLight(frame)))
         body.offer(frame, head: pose.position)
     }
 
@@ -81,6 +84,13 @@ private final class SessionDelegate: NSObject, ARSessionDelegate, Sendable {
     }
 
     func sessionInterruptionEnded(_ session: ARSession) { onProblem(nil) }
+}
+
+extension CameraLight {
+    fileprivate init?(_ frame: ARFrame) {
+        guard let iso = (frame.exifData[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber])?.first else { return nil }
+        self.init(iso: iso.doubleValue, exposure: frame.camera.exposureDuration)
+    }
 }
 
 extension BlendShapes {

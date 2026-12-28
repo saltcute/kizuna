@@ -130,6 +130,19 @@ final class CalibrationUITests: XCTestCase {
         set("Send VMC protocol", on: false)
     }
 
+    func testLowLightNotice() {
+        let notice = app.staticTexts["Your environment could be too dark for steady tracking."]
+        XCTAssert(app.buttons["Calibrate position"].waitForExistence(timeout: 5))
+        XCTAssertFalse(notice.exists)
+        app.terminate()
+        app.launchArguments = ["-tooDark", "YES"]
+        app.launch()
+        XCTAssert(notice.waitForExistence(timeout: 10))
+        XCTAssert(app.staticTexts["ISO: 1600 (target: 800 or lower)"].exists)
+        XCTAssert(app.staticTexts["Exposure: 1/61 s"].exists)
+        snapshot("too-dark")
+    }
+
     func testLandscape() {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }

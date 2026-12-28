@@ -14,10 +14,13 @@ public struct TrackingFrame: Sendable {
     public var leftEye: Quat
     public var rightEye: Quat
     public var blendShapes: BlendShapes
+    /// Nil if the camera doesn't tell.
+    public var light: CameraLight?
 
     public init(
         time: TimeInterval, faceFound: Bool, position: Vec3, rotation: Quat, up: Vec3 = Vec3(0, 1, 0),
-        leftEye: Quat = .identity, rightEye: Quat = .identity, blendShapes: BlendShapes = BlendShapes()
+        leftEye: Quat = .identity, rightEye: Quat = .identity, blendShapes: BlendShapes = BlendShapes(),
+        light: CameraLight? = nil
     ) {
         self.time = time
         self.faceFound = faceFound
@@ -27,6 +30,7 @@ public struct TrackingFrame: Sendable {
         self.leftEye = leftEye
         self.rightEye = rightEye
         self.blendShapes = blendShapes
+        self.light = light
     }
 }
 

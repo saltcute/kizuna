@@ -48,6 +48,11 @@ expected.
   same spot and light were asked for, not checked): yaw / pitch 0.067° / 0.085° on the 12 mini (iOS 27.3.1)
   against 0.026° / 0.033° on the XR (iOS 18.7), depth 0.19 cm against 0.045 cm. **Unknown** whether that is this
   one phone, the model or the iOS version.
+- **Light matters.** Same 12 mini, unsmoothed, 4 × 10 s per test (2026-12-28): in a dim room (ISO 1600–2000,
+  mostly at 1/61 s, 120 cm) yaw / pitch noise was 0.078° / 0.056° and depth 0.24 cm; with a lamp (ISO 500–640,
+  115 cm) 0.046° / 0.028° and 0.08 cm. The depth map's own noise was 0.11 cm both times, so the grainy picture
+  is the likely link. Heat, the video format and a wobbling phone were ruled out. `LowLightDetector` warns above
+  ISO 1000. Its limits come from this one phone, and other phones may need others.
 
 ## Upper body (input, optional)
 
