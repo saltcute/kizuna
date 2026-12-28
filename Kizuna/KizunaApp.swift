@@ -31,6 +31,8 @@ struct RootView: View {
                 .tabItem { Label("Track", systemImage: "face.dashed") }
             ShapesView()
                 .tabItem { Label("Blendshapes", systemImage: "slider.horizontal.3") }
+            StreamingView()
+                .tabItem { Label("Streaming", systemImage: "dot.radiowaves.left.and.right") }
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }

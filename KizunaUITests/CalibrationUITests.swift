@@ -74,6 +74,25 @@ final class CalibrationUITests: XCTestCase {
         XCTAssert(app.staticTexts["Tracking both arms"].waitForNonExistence(timeout: 5))
     }
 
+    func testStreamingHidesUI() {
+        app.tabBars.buttons["Streaming"].tap()
+        XCTAssert(app.buttons["Hide controls"].waitForExistence(timeout: 5))
+        snapshot("streaming")
+        app.buttons["Hide controls"].tap()
+        XCTAssert(app.buttons["Show controls"].waitForExistence(timeout: 5))
+        let tab = app.tabBars.buttons["Track"]
+        let hidden = expectation(for: NSPredicate { _, _ in
+            MainActor.assumeIsolated { !tab.exists || !tab.isHittable }
+        }, evaluatedWith: nil)
+        wait(for: [hidden], timeout: 5)
+        snapshot("streaming-hidden")
+        app.buttons["Show controls"].tap()
+        XCTAssert(tab.waitForExistence(timeout: 5))
+        tab.tap()
+        XCTAssert(app.buttons["Calibrate position"].waitForExistence(timeout: 5))
+        snapshot("after-streaming")
+    }
+
     func testPhoneAddress() {
         app.tabBars.buttons["Settings"].tap()
         set("Send VTube Studio protocol", on: true)

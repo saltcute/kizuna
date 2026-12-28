@@ -46,6 +46,9 @@ arms, the turn of your torso, and your hands and fingers too. The phone has to s
 hands, so it needs more distance than for the face alone. What it can't see comes to rest. The body
 tracking rate (5–60 fps) is an upper limit; the Track tab shows the real one.
 
+**Streaming tab:** an empty black screen for while you stream. Tap it to hide the tab bar too,
+and tap again to bring them back. Tracking keeps running.
+
 **Mirror tracking** (Settings): the avatar moves like your reflection, in both protocols.
 
 The phone can stand in portrait or landscape. Turning it after calibrating keeps things roughly right,
