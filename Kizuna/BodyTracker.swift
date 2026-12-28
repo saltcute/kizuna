@@ -15,7 +15,14 @@ final class BodyTracker: @unchecked Sendable {
     private var waiting: CVPixelBuffer?
     private var limiter = RateLimiter()
 
-    init(engine: TrackingEngine) { self.engine = engine }
+    /// Gets whether 3D detection works here, once that is clear and when it changes.
+    private let onSupport: @Sendable (Bool) -> Void
+    private var support: Bool?
+
+    init(engine: TrackingEngine, onSupport: @escaping @Sendable (Bool) -> Void) {
+        self.engine = engine
+        self.onSupport = onSupport
+    }
 
     /// Call for every frame, after the engine got its face.
     func offer(_ frame: ARFrame) {
@@ -34,8 +41,13 @@ final class BodyTracker: @unchecked Sendable {
         queue.async { [self, upEdge = engine.upEdge, hands = engine.wantsHands] in
             // A failed detection counts as seeing nothing.
             let joints = (try? detector.joints(in: image, upEdge: upEdge, hands: hands)) ?? BodyJoints()
+            let finds3D = detector.finds3D
             engine.queue.async { [self] in
                 isBusy = false
+                if let finds3D, finds3D != support {
+                    support = finds3D
+                    onSupport(finds3D)
+                }
                 engine.ingest(joints)
                 if let next = waiting {
                     waiting = nil

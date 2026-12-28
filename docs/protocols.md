@@ -54,6 +54,12 @@ Mac (`kizuna-sim pose photo.jpg` repeats them).
   without an error, on the Neural Engine (the only processor it offers) and with `usesCPUOnly`, while
   the 2D one sees the person. `FlatArms` then guesses the depth from typical arm lengths, assuming the
   arms are in front of the body. The torso's turn isn't tracked there. `kizuna-sim pose --flat` shows it.
+  - **Chip or iOS? Not settled.** Apple's sample page asks for "an A12 chip or later", which the XR has,
+    and the API reference names no chip. It also asks for all limbs to be visible, but an iPhone 17
+    (iOS 27.2) and the Mac find people cut off at the waist. No report of the same failure was found.
+  - **What would settle it:** the photos on the XR (rules out Kizuna's pictures), and an A13 or newer
+    phone on iOS 18 (chip against iOS).
+  - `Body3DSupport` warns on every A12 iPhone from the start, and on others once 3D keeps finding nobody.
 - **Axes:** `cameraOriginMatrix`'s rotation × `position` gives x = right in the picture, y = up,
   z = toward the camera; projecting that reproduces Vision's own picture coordinates with no error.
   `cameraRelativePosition` leaves the rotation out, so it isn't used.

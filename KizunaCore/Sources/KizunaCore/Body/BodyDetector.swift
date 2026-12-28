@@ -42,6 +42,8 @@ public final class BodyDetector {
     private var has3D = false
     /// Pictures with a person in which the 3D request found nobody, in a row.
     private var misses = 0
+    /// Whether the 3D request works on this phone; nil until that is clear.
+    public var finds3D: Bool? { has3D ? true : misses >= 30 ? false : nil }
     private var flatArms = FlatArms()
     private let uses3D: Bool
 
@@ -99,8 +101,11 @@ public final class BodyDetector {
         let nobody = (BodyJoints(), [SIMD2<Double>?](repeating: nil, count: 2))
         guard let body = pose3D.results?.first else {
             guard !has3D else { return nobody }
-            misses += pose2D.results?.isEmpty == false ? 1 : 0
-            return flat(shape) ?? nobody
+            guard let person = flat(shape) else { return nobody }
+            // Someone who is barely in the picture proves nothing.
+            let j = person.joints
+            if j.leftShoulder != nil, j.rightShoulder != nil, j.leftElbow != nil || j.rightElbow != nil { misses += 1 }
+            return person
         }
         has3D = true
 

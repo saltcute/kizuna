@@ -73,6 +73,27 @@ final class CalibrationUITests: XCTestCase {
         XCTAssert(app.staticTexts["Tracking both arms"].waitForNonExistence(timeout: 5))
     }
 
+    func testLimitedBodyWarning() {
+        app.terminate()
+        app.launchArguments = ["-limitedBody", "YES"]
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        set("Send VMC protocol", on: true)
+        let alert = app.alerts["Limited body tracking"]
+        // Left on by a test that failed halfway.
+        if alert.waitForExistence(timeout: 1) { alert.buttons["Turn off"].tap() }
+        set("Track upper body", on: true)
+        XCTAssert(alert.waitForExistence(timeout: 5))
+        snapshot("limited-body")
+        alert.buttons["Turn off"].tap()
+        XCTAssertEqual(app.switches["Track upper body"].firstMatch.value as? String, "0")
+        set("Track upper body", on: true)
+        alert.buttons["Use anyway"].tap()
+        XCTAssertEqual(app.switches["Track upper body"].firstMatch.value as? String, "1")
+        set("Track upper body", on: false)
+        set("Send VMC protocol", on: false)
+    }
+
     func testLandscape() {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }

@@ -236,7 +236,7 @@ public actor TrackingEngine {
         assumeIsolated { $0.process(joints) }
     }
 
-    private var tracksBody: Bool { settings.vmc.enabled && settings.vmc.upperBody }
+    private var tracksBody: Bool { settings.tracksBody }
 
     private func process(_ joints: BodyJoints) {
         // A detection can finish after the setting was turned off, or before the first frame.

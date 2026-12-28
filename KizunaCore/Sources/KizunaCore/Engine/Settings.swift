@@ -18,5 +18,8 @@ public struct Settings: Equatable, Sendable, Codable {
     /// Read calibration prompts aloud.
     public var speakPrompts = true
 
+    /// The body only goes out over VMC.
+    public var tracksBody: Bool { vmc.enabled && vmc.upperBody }
+
     public init() {}
 }

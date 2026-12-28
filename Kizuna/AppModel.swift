@@ -39,6 +39,7 @@ final class AppModel {
         didSet {
             guard settings != oldValue else { return }
             save(settings, as: "settings")
+            if settings.tracksBody && !oldValue.tracksBody && bodyIsLimited { warnsOfLimitedBody = true }
             Task { [engine, settings] in await engine.apply(settings) }
         }
     }
@@ -53,6 +54,8 @@ final class AppModel {
     private(set) var cameraProblem: String?
     private(set) var saveProblem: String?
     private(set) var phoneAddress: String?
+    /// Shows the warning that this phone can only track the body roughly.
+    var warnsOfLimitedBody = false
 
     /// No TrueDepth camera (or the Simulator): a made-up face is shown and sent instead.
     let isDemo = !CameraSource.isSupported
@@ -60,6 +63,7 @@ final class AppModel {
     private let engine: TrackingEngine
     private let storage = Storage.inApplicationSupport()
     private let cues = Cues()
+    @ObservationIgnored private var body3D: Body3DSupport?
     @ObservationIgnored private var camera: CameraSource?
     @ObservationIgnored private var lifecycle: Task<Void, Never>?
     @ObservationIgnored private var isRunning = false
@@ -71,10 +75,13 @@ final class AppModel {
         self.settings = settings
         self.placements = placements
         self.face = face
+        body3D = storage.load(Body3DSupport.self, from: "body3d")
         engine = TrackingEngine(settings: settings, calibration: placements.active.calibration, face: face)
         if !isDemo {
             camera = CameraSource(engine: engine) { [weak self] problem in
                 Task { @MainActor in self?.cameraChanged(problem) }
+            } onBody3D: { [weak self] works in
+                Task { @MainActor in self?.learned(body3DWorks: works) }
             }
         }
         Task { [weak self, engine] in
@@ -87,6 +94,35 @@ final class AppModel {
             for await _ in NWPathMonitor() { self?.phoneAddress = LocalAddress.wifi() }
         }
     }
+
+    // MARK: Body tracking
+
+    private var bodyIsLimited: Bool {
+        #if targetEnvironment(simulator)
+            // `-limitedBody YES`, for the UI tests.
+            return UserDefaults.standard.bool(forKey: "limitedBody")
+        #else
+            return Body3DSupport.isLimited(body3D, model: Self.model, system: UIDevice.current.systemVersion)
+        #endif
+    }
+
+    private func learned(body3DWorks works: Bool) {
+        let new = Body3DSupport(works: works, system: UIDevice.current.systemVersion)
+        // Seen working once is proof; not finding anybody may have another reason.
+        guard new != body3D, works || body3D != Body3DSupport(works: true, system: new.system) else { return }
+        // On a phone already known for it, turning it on has warned before.
+        let isNews = !works && !bodyIsLimited
+        body3D = new
+        save(new, as: "body3d")
+        if isNews && settings.tracksBody { warnsOfLimitedBody = true }
+    }
+
+    /// Such as `iPhone11,8`.
+    private static let model: String = {
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }()
 
     // MARK: Lifecycle
 

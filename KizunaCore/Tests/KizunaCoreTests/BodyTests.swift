@@ -153,6 +153,16 @@ struct BodyTests {
         }
     }
 
+    @Test func onlyPhonesWithout3DAreWarned() {
+        func limited(_ learned: Body3DSupport?, _ model: String) -> Bool {
+            Body3DSupport.isLimited(learned, model: model, system: "18.7")
+        }
+        #expect(limited(nil, "iPhone11,8") && !limited(nil, "iPhone18,3") && !limited(nil, "iPhone12,1"))
+        // What was seen counts more than the model, until iOS is updated.
+        #expect(!limited(.init(works: true, system: "18.7"), "iPhone11,8") && limited(.init(works: false, system: "18.7"), "iPhone12,1"))
+        #expect(limited(.init(works: true, system: "18.6"), "iPhone11,8") && !limited(.init(works: false, system: "18.6"), "iPhone12,1"))
+    }
+
     @Test func bonesAreOnlySentWithABody() {
         let without = VMCTests().bones(VMC.messages(outputFrame(), settings: VMCSettings()))
         #expect(without.keys.sorted() == ["Head", "Spine"])

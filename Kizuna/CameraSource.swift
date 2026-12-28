@@ -10,8 +10,12 @@ final class CameraSource {
     private let delegate: SessionDelegate
 
     /// `onProblem` gets a message to show, or nil once tracking works again.
-    init(engine: TrackingEngine, onProblem: @escaping @Sendable (String?) -> Void) {
-        delegate = SessionDelegate(engine: engine, onProblem: onProblem)
+    /// `onBody3D` gets whether 3D body detection works on this phone, once that is clear.
+    init(
+        engine: TrackingEngine, onProblem: @escaping @Sendable (String?) -> Void,
+        onBody3D: @escaping @Sendable (Bool) -> Void
+    ) {
+        delegate = SessionDelegate(engine: engine, onProblem: onProblem, onBody3D: onBody3D)
         session.delegate = delegate
         session.delegateQueue = engine.queue
     }
@@ -33,9 +37,12 @@ private final class SessionDelegate: NSObject, ARSessionDelegate, Sendable {
     private let body: BodyTracker
     private let onProblem: @Sendable (String?) -> Void
 
-    init(engine: TrackingEngine, onProblem: @escaping @Sendable (String?) -> Void) {
+    init(
+        engine: TrackingEngine, onProblem: @escaping @Sendable (String?) -> Void,
+        onBody3D: @escaping @Sendable (Bool) -> Void
+    ) {
         self.engine = engine
-        body = BodyTracker(engine: engine)
+        body = BodyTracker(engine: engine, onSupport: onBody3D)
         self.onProblem = onProblem
     }
 
