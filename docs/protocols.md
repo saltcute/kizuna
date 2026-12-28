@@ -50,13 +50,19 @@ Mac (`kizuna-sim pose photo.jpg` repeats them).
 - **Two Vision requests:** the 3D one always returns a whole body and makes up the joints it can't
   see, even below the edge of the picture. The 2D one gives those a confidence of 0, so it decides
   which joints count. Hips don't have to be visible.
+- **No 3D on an iPhone XR** (iOS 18.7, 2026-12-27): the 3D request returns nobody within about 10 ms and
+  without an error, on the Neural Engine (the only processor it offers) and with `usesCPUOnly`, while
+  the 2D one sees the person. `FlatArms` then guesses the depth from typical arm lengths, assuming the
+  arms are in front of the body. The torso's turn isn't tracked there. `kizuna-sim pose --flat` shows it.
 - **Axes:** `cameraOriginMatrix`'s rotation × `position` gives x = right in the picture, y = up,
   z = toward the camera; projecting that reproduces Vision's own picture coordinates with no error.
   `cameraRelativePosition` leaves the rotation out, so it isn't used.
 - **Accuracy:** a mirrored photo gave the opposite torso turn within 5–12°. Distance from the camera is
   Vision's estimate; the TrueDepth data isn't used.
 - **Speed:** about 70 ms per picture on the Mac. On an iPhone 17 about 17 ms, hands included, and 60
-  per second with the face still at 60 (2026-12-27, 25 s, not yet warm). Unknown on older phones.
+  per second with the face still at 60 (2026-12-27, 25 s, not yet warm). On an iPhone XR 45 ms with the 2D
+  fallback. It was hot at the time (thermal state serious), so the body was held to 5 per second, and
+  the face came at 30 per second. **Unknown** when cool.
 - **Hands:** Vision only gives 21 flat points per hand. `HandFitter` bends a model hand until it fits
   them, helped by the bends' limits and the forearm's direction. A finger pointing at the camera stays
   hard to read, and hands far from the middle of the picture are seen at an angle that isn't corrected.

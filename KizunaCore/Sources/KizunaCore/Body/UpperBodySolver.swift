@@ -147,7 +147,7 @@ public struct UpperBodySolver: Sendable {
     public mutating func push(_ joints: BodyJoints, r: Mat3, at now: TimeInterval) {
         let user = { (v: Vec3?) in v.map { r * $0 } }
         let l = user(joints.leftShoulder), rr = user(joints.rightShoulder)
-        if let l, let rr, simd_length(SIMD2(l.x - rr.x, l.z - rr.z)) > 0.05 {
+        if joints.torsoTurnIsKnown, let l, let rr, simd_length(SIMD2(l.x - rr.x, l.z - rr.z)) > 0.05 {
             let across = l - rr
             let degrees = atan2(-across.z, across.x) * radiansToDegrees
             turn.target = Quat(angle: max(-Self.maxTurn, min(Self.maxTurn, degrees)) * degreesToRadians, axis: Vec3(0, 1, 0))

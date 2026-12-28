@@ -12,6 +12,8 @@ public struct BodyJoints: Equatable, Sendable {
     /// Rotations lead to the canonical phone frame.
     public var leftHand: HandPose?
     public var rightHand: HandPose?
+    /// False when the shoulders' depth isn't measured.
+    public var torsoTurnIsKnown = true
 
     public init(
         leftShoulder: Vec3? = nil, leftElbow: Vec3? = nil, leftWrist: Vec3? = nil,
@@ -33,9 +35,11 @@ public struct BodyJoints: Equatable, Sendable {
     func mirrored(_ upEdge: ScreenEdge) -> BodyJoints {
         let sideways = upEdge.upright.transpose * Mat3(diagonal: Vec3(-1, 1, 1)) * upEdge.upright
         let flip = { (v: Vec3?) in v.map { sideways * $0 } }
-        return BodyJoints(
+        var out = BodyJoints(
             leftShoulder: flip(rightShoulder), leftElbow: flip(rightElbow), leftWrist: flip(rightWrist),
             rightShoulder: flip(leftShoulder), rightElbow: flip(leftElbow), rightWrist: flip(leftWrist),
             leftHand: rightHand?.mirrored(sideways), rightHand: leftHand?.mirrored(sideways))
+        out.torsoTurnIsKnown = torsoTurnIsKnown
+        return out
     }
 }

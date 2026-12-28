@@ -16,8 +16,9 @@ let usage = """
           Act as the PC: ask the phone for the VTube Studio stream (with --phone), listen for VMC,
           and print what arrives once a second.
 
-      kizuna-sim pose photo.jpg …
+      kizuna-sim pose [--flat] photo.jpg …
           Show what the body detector sees in upright photos, e.g. taken from where the phone will stand.
+          --flat works without Vision's 3D request, like an iPhone XR.
     """
 
 func fail(_ message: String) -> Never {
@@ -118,8 +119,8 @@ case "receive":
     }
 
 case "pose":
-    let detector = BodyDetector()
-    for path in arguments.dropFirst() {
+    let detector = BodyDetector(uses3D: !arguments.contains("--flat"))
+    for path in arguments.dropFirst() where path != "--flat" {
         guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
             let photo = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { fail("Can't read \(path).") }

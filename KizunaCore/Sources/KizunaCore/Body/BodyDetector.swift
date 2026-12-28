@@ -25,6 +25,12 @@ public final class BodyDetector {
         var width, height: Int
         /// The picture is delivered on its side.
         var isTurned = false
+
+        /// Scales 0–1 picture coordinates to square units.
+        var unit: SIMD2<Double> {
+            let size = SIMD2(Double(isTurned ? height : width), Double(isTurned ? width : height))
+            return size / size.max()
+        }
     }
     private let pose2D = VNDetectHumanBodyPoseRequest()
 
@@ -32,7 +38,21 @@ public final class BodyDetector {
     private var leftFitter = HandFitter()
     private var rightFitter = HandFitter()
 
-    public init() { handPose.maximumHandCount = 2 }
+    /// Some phones run the 3D request without an error and never find anybody.
+    private var has3D = false
+    /// Pictures with a person in which the 3D request found nobody, in a row.
+    private var misses = 0
+    private var flatArms = FlatArms()
+    private let uses3D: Bool
+
+    /// - Parameter uses3D: false works like a phone without the 3D request, for comparison.
+    public init(uses3D: Bool = true) {
+        self.uses3D = uses3D
+        handPose.maximumHandCount = 2
+    }
+
+    /// Stops wasting time on it, but tries again now and then.
+    private var tries3D: Bool { uses3D && (has3D || misses < 30 || misses % 60 == 0) }
 
     /// `image` as ARKit's front camera delivers it: turned a quarter when the phone is upright, and
     /// mirrored. In it the left arm looks like a right one. Vision's 3D request refuses the mirrored
@@ -62,7 +82,7 @@ public final class BodyDetector {
         if shape != self.shape { pose3D = VNDetectHumanBodyPose3DRequest() }
         self.shape = shape
         do {
-            try handler.perform(hands ? [pose3D, pose2D, handPose] : [pose3D, pose2D])
+            try handler.perform((tries3D ? [pose3D] : []) + [pose2D] + (hands ? [handPose] : []))
         } catch {
             // Start afresh rather than fail forever.
             self.shape = nil
@@ -77,7 +97,12 @@ public final class BodyDetector {
     /// The arms, and where the wrists are in the picture (0–1).
     private func arms(_ shape: Shape) -> (joints: BodyJoints, wrists: [SIMD2<Double>?]) {
         let nobody = (BodyJoints(), [SIMD2<Double>?](repeating: nil, count: 2))
-        guard let body = pose3D.results?.first else { return nobody }
+        guard let body = pose3D.results?.first else {
+            guard !has3D else { return nobody }
+            misses += pose2D.results?.isEmpty == false ? 1 : 0
+            return flat(shape) ?? nobody
+        }
+        has3D = true
 
         // `cameraRelativePosition` leaves out the camera's rotation, so apply the matrix here. With
         // it, x = right in the picture, y = up and z = toward the camera: projecting these axes
@@ -114,11 +139,33 @@ public final class BodyDetector {
             leftShoulder: joint(.leftShoulder, .leftShoulder), leftElbow: joint(.leftElbow, .leftElbow),
             leftWrist: joint(.leftWrist, .leftWrist), rightShoulder: joint(.rightShoulder, .rightShoulder),
             rightElbow: joint(.rightElbow, .rightElbow), rightWrist: joint(.rightWrist, .rightWrist))
-        let wrists = [VNHumanBodyPoseObservation.JointName.leftWrist, .rightWrist].map { name -> SIMD2<Double>? in
-            guard let p = try? person.recognizedPoint(name), p.confidence >= Self.minConfidence else { return nil }
-            return SIMD2(p.x, p.y)
+        return (joints, wrists(of: person))
+    }
+
+    private func wrists(of person: VNHumanBodyPoseObservation) -> [SIMD2<Double>?] {
+        [.leftWrist, .rightWrist].map { seen($0, of: person) }
+    }
+
+    private func seen(_ name: VNHumanBodyPoseObservation.JointName, of person: VNHumanBodyPoseObservation) -> SIMD2<Double>? {
+        guard let p = try? person.recognizedPoint(name), p.confidence >= Self.minConfidence else { return nil }
+        return SIMD2(p.x, p.y)
+    }
+
+    /// The arms of the nearest person, from the 2D request alone.
+    private func flat(_ shape: Shape) -> (joints: BodyJoints, wrists: [SIMD2<Double>?])? {
+        func width(_ person: VNHumanBodyPoseObservation) -> Double {
+            guard let l = seen(.leftShoulder, of: person), let r = seen(.rightShoulder, of: person) else { return 0 }
+            return simd_length((l - r) * shape.unit)
         }
-        return (joints, wrists)
+        guard let person = pose2D.results?.max(by: { width($0) < width($1) }) else { return nil }
+        func at(_ name: VNHumanBodyPoseObservation.JointName) -> SIMD2<Double>? { seen(name, of: person).map { $0 * shape.unit } }
+        var joints = flatArms.joints(FlatArms.Points(
+            leftShoulder: at(.leftShoulder), leftElbow: at(.leftElbow), leftWrist: at(.leftWrist),
+            rightShoulder: at(.rightShoulder), rightElbow: at(.rightElbow), rightWrist: at(.rightWrist)))
+        for key in [\BodyJoints.leftShoulder, \.leftElbow, \.leftWrist, \.rightShoulder, \.rightElbow, \.rightWrist] {
+            joints[keyPath: key] = joints[keyPath: key].map(shape.upEdge.canonical)
+        }
+        return (joints, wrists(of: person))
     }
 
     private static let handJoints: [VNHumanHandPoseObservation.JointName] = [
@@ -128,10 +175,7 @@ public final class BodyDetector {
     ]
 
     private func addHands(to joints: inout BodyJoints, wrists: [SIMD2<Double>?], _ shape: Shape) {
-        // The size of the upright picture: distances need square units.
-        let isTurned = shape.isTurned
-        let size = SIMD2(Double(isTurned ? shape.height : shape.width), Double(isTurned ? shape.width : shape.height))
-        let unit = size / size.max()
+        let unit = shape.unit
         var left: [HandFitter.Point]?, right: [HandFitter.Point]?
         for hand in handPose.results ?? [] {
             guard let all = try? hand.recognizedPoints(.all), let wrist = all[.wrist] else { continue }

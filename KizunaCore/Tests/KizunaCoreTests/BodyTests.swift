@@ -131,6 +131,28 @@ struct BodyTests {
         #expect(simd_dot(m.leftWrist! - m.leftShoulder!, up) > 0.2)
     }
 
+    /// From flat points alone, arms in front of the body come out right.
+    @Test(arguments: [0.0, 90]) func aFlatPictureIsEnoughForTheArms(roll: Double) throws {
+        let pose = Pose(
+            leftUpper: Vec3(0.4, -1, 0.3), leftLower: Vec3(-0.3, 0.6, 0.7), rightUpper: Vec3(-1, 0.3, 0.4), rightLower: Vec3(-0.2, 1, 0.3))
+        let edge = ScreenEdge.top.next(up: Rig(roll: roll).up)
+        let full = pose.joints(Rig(roll: roll))
+        let flat = { (v: Vec3?) in v.map { v in let p = edge.fromPicture.transpose * v; return SIMD2(p.x, p.y) * 0.7 } }
+        var arms = FlatArms()
+        var joints = arms.joints(FlatArms.Points(
+            leftShoulder: flat(full.leftShoulder), leftElbow: flat(full.leftElbow), leftWrist: flat(full.leftWrist),
+            rightShoulder: flat(full.rightShoulder), rightElbow: flat(full.rightElbow), rightWrist: flat(full.rightWrist)))
+        for key in [\BodyJoints.leftShoulder, \.leftElbow, \.leftWrist, \.rightShoulder, \.rightElbow, \.rightWrist] {
+            joints[keyPath: key] = joints[keyPath: key].map(edge.canonical)
+        }
+        let body = settle(joints, r: Rig(roll: roll).r)
+        expectClose(body.torsoTurn, 0)
+        let a = try avatar(body)
+        for (name, d) in [("LeftUpper", pose.leftUpper), ("LeftLower", pose.leftLower), ("RightUpper", pose.rightUpper), ("RightLower", pose.rightLower)] {
+            #expect(degreesBetween(try #require(a[name]), unity(d)) < 25, "\(name)")
+        }
+    }
+
     @Test func bonesAreOnlySentWithABody() {
         let without = VMCTests().bones(VMC.messages(outputFrame(), settings: VMCSettings()))
         #expect(without.keys.sorted() == ["Head", "Spine"])
