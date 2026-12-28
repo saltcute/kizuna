@@ -62,8 +62,20 @@ struct VTSTests {
         expectClose(Vec3(f.Rotation.x, f.Rotation.y, f.Rotation.z), Vec3(-1, -2, 3), 1e-3)
         expectClose(Vec3(f.Position.x, f.Position.y, f.Position.z), Vec3(-1, 2, 5), 1e-3)
         #expect(f.BlendShapes.map(\.k) == BlendShape.allCases.map(\.pascalName))
-        #expect(f.BlendShapes[0].v == 0.5)
+        // ARKit's name for the user's left eye.
+        #expect(f.BlendShapes.filter { $0.v != 0 }.map(\.k) == ["EyeBlinkRight"])
+        #expect(f.BlendShapes[BlendShape.eyeBlinkRight.index].v == 0.5)
         #expect(f.BlendShapes[BlendShape.jawOpen.index].v == 0)
+    }
+
+    @Test func theSidesOfTheFaceAreARKits() throws {
+        var frame = outputFrame(shapes: [.mouthLeft: 0.3, .jawRight: 0.6])
+        frame.leftEye = Euler(yaw: 10).quaternion
+        let f = try JSONDecoder().decode(Received.self, from: VTS.encode(frame, settings: VTSSettings()))
+        let sent = Dictionary(uniqueKeysWithValues: f.BlendShapes.filter { $0.v != 0 }.map { ($0.k, $0.v) })
+        #expect(sent == ["MouthRight": 0.3, "JawLeft": 0.6])
+        expectClose(f.EyeRight.y, -10, 1e-3)
+        expectClose(f.EyeLeft.y, 0, 1e-3)
     }
 
     @Test func headMappingMatchesTheReference() throws {

@@ -50,6 +50,9 @@ public enum VTS {
     /// Rotation is in degrees: x = −yaw, y = −pitch, z = roll (VTube Studio's FaceAngleX/Y/Z).
     /// Position x is mirrored, like a selfie view. Roll and position y/z are UNVERIFIED; see
     /// docs/protocols.md before changing a sign.
+    ///
+    /// Left and right of the face are swapped: receivers expect ARKit's own names, which are those of
+    /// the mirrored face, and swap them back.
     public static func encode(_ frame: OutputFrame, settings: VTSSettings, date: Date = .now) -> Data {
         let r = settings.flips.apply(Euler(frame.pose.rotation))
         let p = settings.flips.apply(position: frame.pose.position) * unitsPerMetre * settings.positionScale
@@ -59,10 +62,10 @@ public enum VTS {
         json += "\"FaceFound\":\(frame.faceFound),"
         json += "\"Rotation\":\(xyz(-r.yaw, -r.pitch, r.roll)),"
         json += "\"Position\":\(xyz(-p.x, p.y, p.z)),"
-        json += "\"EyeLeft\":\(eye(frame.leftEye)),\"EyeRight\":\(eye(frame.rightEye)),\"BlendShapes\":["
+        json += "\"EyeLeft\":\(eye(frame.rightEye)),\"EyeRight\":\(eye(frame.leftEye)),\"BlendShapes\":["
         for (i, shape) in BlendShape.allCases.enumerated() {
             if i > 0 { json += "," }
-            json += "{\"k\":\"\(shape.pascalName)\",\"v\":\(number(frame.blendShapes[index: i]))}"
+            json += "{\"k\":\"\(shape.pascalName)\",\"v\":\(number(frame.blendShapes[shape.mirrored]))}"
         }
         json += "]}"
         return Data(json.utf8)

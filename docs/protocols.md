@@ -107,6 +107,11 @@ repo's live tests with VNyan.
 - **Position:** units of about 10 cm, x mirrored. x was verified live; y and z are **UNVERIFIED**.
 - **EyeLeft / EyeRight:** the source only says "eye rotation". Kizuna sends degrees, x = down
   positive, y = right positive, z = 0. **UNVERIFIED**.
+- **Left and right of the face** are swapped back to ARKit's own, mirrored names: the user's left wink
+  is sent as `EyeBlinkRight`, and `EyeLeft` is the user's right eye. With the user's real sides, as VMC
+  sends them, the avatar's face was mirrored (seen 2026-12-28), so the receiver seems to swap them
+  itself. With the swap the user found it right (2026-12-28, iPhone 12 mini). The direction of the eye
+  rotations was not reported on separately.
 - **Hotkey:** always −1 (none pressed).
 - The protocol is for third-party PC apps. It does not reach VTube Studio on the PC; that would need
   its plugin API.
