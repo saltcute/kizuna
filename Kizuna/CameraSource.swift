@@ -54,8 +54,9 @@ private final class SessionDelegate: NSObject, ARSessionDelegate, Sendable {
             position: pose.position,
             rotation: pose.rotation,
             up: pose.up,
-            leftEye: ARKitPose.eye(face.leftEyeTransform),
-            rightEye: ARKitPose.eye(face.rightEyeTransform),
+            // ARKit sees a mirrored face, so its left eye is the user's right one.
+            leftEye: ARKitPose.eye(face.rightEyeTransform),
+            rightEye: ARKitPose.eye(face.leftEyeTransform),
             blendShapes: BlendShapes(arkit: face.blendShapes)))
         body.offer(frame)
     }
@@ -76,6 +77,7 @@ private final class SessionDelegate: NSObject, ARSessionDelegate, Sendable {
 }
 
 extension BlendShapes {
+    /// Swaps left and right, because ARKit names the sides of the mirrored face it sees.
     init(arkit values: [ARFaceAnchor.BlendShapeLocation: NSNumber]) {
         self.init()
         for (shape, location) in BlendShape.arkitLocations { self[shape] = values[location]?.doubleValue ?? 0 }
@@ -83,7 +85,7 @@ extension BlendShapes {
 }
 
 extension BlendShape {
-    fileprivate static let arkitLocations = allCases.map { ($0, $0.arkitLocation) }
+    fileprivate static let arkitLocations = allCases.map { ($0, $0.mirrored.arkitLocation) }
 
     /// Spelled out, because ARKit's strings (`eyeBlink_L`) differ from its property names, and so the
     /// compiler notices a missing shape.

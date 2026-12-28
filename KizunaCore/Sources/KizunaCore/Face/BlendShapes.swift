@@ -26,6 +26,15 @@ public enum BlendShape: String, CaseIterable, Codable, Sendable {
     /// Gaze comes in opposing pairs (in/out, up/down) and moves with the eye rotations. Subtracting
     /// a rest value from one side would only add a dead zone, so calibration leaves gaze alone.
     public var isGaze: Bool { rawValue.hasPrefix("eyeLook") }
+
+    /// The same movement on the other side of the face; itself for shapes without a side.
+    public var mirrored: BlendShape { Self.mirroredShapes[index] }
+    private static let mirroredShapes = allCases.map { shape in
+        let name = shape.rawValue
+        if name.hasSuffix("Left") { return BlendShape(rawValue: name.dropLast(4) + "Right")! }
+        if name.hasSuffix("Right") { return BlendShape(rawValue: name.dropLast(5) + "Left")! }
+        return shape
+    }
 }
 
 /// A value for each of the 52 blendshapes, normally 0–1.

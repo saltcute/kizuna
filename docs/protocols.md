@@ -30,9 +30,10 @@ expected.
     motion sensor (screen right, top, out) and (−0.95, −0.02, +0.31) for ARKit. Before the fix, a
     calibration put the camera on the left when it stood on the right.
   - The camera pictures are mirrored as well: the face is where ARKit projects it.
-- **Left and right in the blendshapes: UNVERIFIED.** The header says `eyeBlinkRight` is the face's
-  right eye. But ARKit's left eye is on the side that is really the user's right, and `eyeLookOutLeft`
-  goes with looking to that side. So the names may be mirrored too. Wink to find out.
+- **Left and right in the blendshapes are mirrored too.** On the iPhone 17 a wink with the left eye
+  raised ARKit's `eyeBlinkRight` (2026-12-27), although the header says that is the face's right eye.
+  `CameraSource` swaps every Left/Right pair and the two eye rotations. Only the wink was tried; the
+  others, such as `jawLeft` and `mouthLeft`, follow from the same mirroring and are **UNVERIFIED**.
 - **Names:** ARKit's string constants are `eyeBlink_L`, its property names `eyeBlinkLeft`. Kizuna
   maps the properties one by one.
 - **Up:** the world is aligned with gravity, so the view matrix also gives the up direction.
@@ -119,7 +120,7 @@ Do this once with a phone. Record the results here with the date.
    "Camera" and note it here.
 2. **Calibrate with the phone about 30° to one side.** The result should name the right side and
    roughly the right angle. Leaning straight forward should draw a vertical blue line.
-3. **Blendshapes.** Wink your left eye: which of `eyeBlinkLeft` and `eyeBlinkRight` rises?
+3. **Blendshapes.** Wink your left eye: `eyeBlinkLeft` should rise. Move your jaw left: `jawLeft`.
 4. **VNyan, VTube Studio input.** Turn, nod, tilt, lean left, rise and lean forward. Note which
    signs are right, roll and position y/z above all.
 5. **A VMC receiver.** The same six movements, with "Lean the body" on.
