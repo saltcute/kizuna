@@ -1,0 +1,92 @@
+# Protocols and axis conventions
+
+What is known, where it comes from, and what still needs a phone and a receiving app. Anything
+marked **UNVERIFIED** can be corrected in the app under Settings → Fix a reversed direction.
+
+## Frames
+
+As in the reference repo:
+
+- **Canonical phone frame:** x = right as the user sees the screen, y = up the screen, z = out of
+  the screen toward the user. Metres.
+- **User frame:** x = the user's left, y = up, z = forward, toward the monitor.
+- **Euler angles:** H = Ry(yaw)·Rx(pitch)·Rz(roll), degrees. For a head facing the phone, +yaw turns
+  toward the user's left, +pitch looks up, +roll tilts the head toward the user's left.
+
+## ARKit (input)
+
+Sources: the headers in the iOS 27.3 SDK (`ARFaceAnchor.h`, `ARCamera.h`). **UNVERIFIED on a
+phone:** no device has run the app yet.
+
+- **Face space:** right-handed; x = the face's own left, y = up, z = out of the face.
+- **Camera space:** taken for portrait with `ARCamera.viewMatrix(for: .portrait)`. The header says z
+  points out of the screen, but drawing with that matrix needs a camera that looks along −z, at the
+  user. `ARKitPose` handles both: the face is always in front of the screen, so the sign of its z
+  tells which one it is.
+- **Left and right:** relative to the face. `eyeBlinkLeft` is the user's own left eye. (The
+  reference repo had this as unknown.)
+- **Names:** ARKit's string constants are `eyeBlink_L`, its property names `eyeBlinkLeft`. Kizuna
+  maps the properties one by one.
+- **Up:** the world is aligned with gravity, so the view matrix also gives the up direction.
+
+## VTube Studio iPhone protocol (output)
+
+Source: <https://github.com/DenchiSoft/VTubeStudioBlendshapeUDPReceiverTest>, and the reference
+repo's live tests with VNyan.
+
+- The PC sends `{"messageType":"iOSTrackingDataRequest","time":2.5,"sentBy":"App","ports":[11125]}`
+  to phone:21412 about once a second. `time` is 0.5–10 s. The phone streams one JSON object per
+  frame to the sender's IP, on every listed port.
+- **Rotation:** degrees, x = −yaw, y = −pitch, z = roll. x and y were verified live in the reference
+  repo. The roll sign is **UNVERIFIED**.
+- **Position:** units of about 10 cm, x mirrored. x was verified live; y and z are **UNVERIFIED**.
+- **EyeLeft / EyeRight:** the source only says "eye rotation". Kizuna sends degrees, x = down
+  positive, y = right positive, z = 0. **UNVERIFIED**.
+- **Hotkey:** always −1 (none pressed).
+- The protocol is for third-party PC apps. It does not reach VTube Studio on the PC; that would need
+  its plugin API.
+
+## VMC protocol (output)
+
+Source: <https://protocol.vmc.info/english>, and its Japanese pages for the packet size.
+
+- OSC over UDP, to port 39539 by default. Bundles are kept within 1400 bytes (the spec asks for
+  1500), so one frame is two or more packets, with `/VMC/Ext/Blend/Apply` last.
+- `/VMC/Ext/OK` sends loaded = 1, calibration state (3 calibrated, 0 not), mode 0, and whether the
+  face is tracked.
+- **Coordinates:** the spec doesn't state them. Kizuna uses Unity's left-handed axes.
+  **UNVERIFIED** in a receiving app.
+- **Bones:** `Head`, plus `Spine` with "Lean the body", plus the eye bones if turned on. Positions
+  are 0. The spine's lean is taken back out of the head, so the head keeps its tracked direction.
+- **Blendshape names:** the spec calls names case-sensitive and doesn't list ARKit's. PascalCase
+  (`EyeBlinkLeft`) is the default, camelCase an option.
+
+## Local network permission
+
+Source: Apple's TN3179. Sending UDP needs permission, receiving unicast doesn't. So a PC's request
+always arrives, and the app asks for permission at launch by connecting a socket (best effort, as
+Apple puts it). The Simulator doesn't have this permission at all.
+
+## Tested without a phone
+
+- The math matches vectors computed by the reference repo's code (`tools/reference-fixtures.mts`).
+- The reference bridge, with its VTS input pointed at `kizuna-sim send`, accepted the stream, and its
+  own calibration measured the phone at 30.01° / 12.00° (set to 30° / 12°).
+- OSC bytes match the reference repo's encoder.
+
+## Live checklist
+
+Do this once with a phone. Record the results here with the date.
+
+1. **Plot, before calibrating.** Lean left, rise up, lean toward the phone: the orange dot should go
+   left, up and toward the monitor. If not, that axis is wrong in `ARKitPose`; flip it under
+   "Camera" and note it here.
+2. **Calibrate with the phone about 30° to one side.** The result should name the right side and
+   roughly the right angle. Leaning straight forward should draw a vertical blue line.
+3. **Blendshapes.** Wink your left eye: `eyeBlinkLeft` should rise.
+4. **VNyan, VTube Studio input.** Turn, nod, tilt, lean left, rise and lean forward. Note which
+   signs are right, roll and position y/z above all.
+5. **A VMC receiver.** The same six movements, with "Lean the body" on.
+6. **Local Network.** Is the question shown on first launch? With access denied, does the output row
+   say so?
+7. **An hour of use.** Does the phone get hot, or the frame rate drop?

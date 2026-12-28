@@ -18,7 +18,8 @@ Protocol facts and what still needs a live test: [docs/protocols.md](docs/protoc
   project generator.
 - **Report honestly.** Say what was tested and how. Never call something verified that needs a
   phone or a receiving app until someone has tried it.
-- **Keep slow commands short.** Reuse build caches and run independent checks in parallel.
+- **Keep slow commands short.** Reuse build caches and run independent checks in parallel, but don't
+  skip any.
 - Comments explain *why*, not what.
 
 ## Constraints
@@ -30,3 +31,58 @@ Protocol facts and what still needs a live test: [docs/protocols.md](docs/protoc
   the calibration ranges.
 - Never edit `../VMCAxisCorrection` from here.
 - Never commit signing details (team ID, profiles).
+- Xcode 27 is needed for the app. `tools/test.sh` also works with only the Command Line Tools.
+
+## Commands
+
+```sh
+tools/test.sh                      # KizunaCore tests; --filter VMC runs a part
+xcodebuild build-for-testing -project Kizuna.xcodeproj -scheme Kizuna \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build -quiet
+xcodebuild test-without-building …  # same arguments: UI tests, about a minute
+xcodebuild build -project Kizuna.xcodeproj -scheme Kizuna -destination generic/platform=iOS \
+  -derivedDataPath build -quiet CODE_SIGNING_ALLOWED=NO   # compiles for a phone without signing
+```
+
+Before committing: the core tests pass, and the app builds without warnings.
+
+## Layout
+
+- `KizunaCore/`: Swift package without UI or ARKit, so all of it is tested on the Mac.
+  - `Math/`: pure. `HeadFrame` (frames, calibration, correction), `TurnAxis`, `Euler`, `ARKitPose`.
+  - `Face/`: the 52 blendshapes and the face profile.
+  - `Calibration/`: the two guided routines, as value types fed with frames. They have no timers;
+    time comes from the frames.
+  - `Protocols/`: pure encoders for VTS, VMC and OSC.
+  - `Output/`: UDP sockets and the two senders.
+  - `Engine/`: `TrackingEngine` ties it together; `SyntheticFace` is the made-up user.
+  - `Storage/`: placements and JSON files.
+  - `Sources/kizuna-sim`: the command-line sender and receiver.
+- `Kizuna/`: the app. `CameraSource` (ARKit), `Cues` (speech and beeps), `AppModel`, `Views/`.
+- `KizunaUITests/`: taps through both calibrations in the Simulator.
+- `tools/reference-fixtures.mts`: computes the test vectors with the reference repo's code.
+
+The Xcode project uses synchronized folders: new files in `Kizuna/` need no project change.
+
+## Architecture rules
+
+- `TrackingEngine` is an actor on its own `DispatchSerialQueue`. ARKit and the sockets call back on
+  that queue, so frames go straight through (`ingest` → `assumeIsolated`). Don't add `await` to the
+  frame path.
+- The UI only sees `snapshots` (15 Hz, newest only) and `events` (all, in order).
+- Senders are confined to the engine. A changed port or host reopens them; everything else applies
+  live.
+- The identity calibration must stay an exact passthrough (a test checks it).
+- Blendshape names are converted only at protocol boundaries. The face profile is the only thing
+  that changes values, and never the `eyeLook*` gaze shapes.
+- Don't "fix" a sign without a live test. Record the result in `docs/protocols.md`.
+
+## Differences from the reference repo
+
+- **Up comes from gravity**, not from assuming the phone is level. So the optional "lean left" step
+  is gone, and a phone standing at an angle or in landscape needs nothing special.
+- **Phone moved:** a lasting change of the gravity direction also raises the warning.
+- **Spoken prompts and a get-ready delay:** the user has to lean in to press the button, and then
+  looks at the monitor rather than at the phone.
+- **VMC sends a body lean** (Spine), since VMC has no head position.
+- **Not ported:** two-phone fusion, the web UI, the hotkey and VNyan triggers.
