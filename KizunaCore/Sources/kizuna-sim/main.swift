@@ -124,7 +124,7 @@ case "pose":
             let photo = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { fail("Can't read \(path).") }
         let start = ContinuousClock.now
-        let joints = try detector.joints(in: photo)
+        let joints = try detector.joints(in: photo, hands: true)
         let took = ContinuousClock.now - start
         print("\(path)  \(took.formatted(.units(allowed: [.milliseconds])))")
         // As the user would say it: left, up, toward the camera, from each shoulder.
@@ -138,6 +138,15 @@ case "pose":
                 return "\(f(d.x, 2))\(f(d.y, 2))\(f(d.z, 2))"
             }
             print("  \(name) elbow \(from(elbow))  wrist \(from(wrist))")
+            if let hand = name == "right" ? joints.rightHand : joints.leftHand {
+                // T-pose axes: x = along the arm (the right one points along −x), −y = the palm.
+                let m = HeadFrame.straightOn * hand.rotation, along = m.columns.0 * (name == "right" ? -1 : 1), palm = -m.columns.1
+                print("        hand points\(f(along.x, 2))\(f(along.y, 2))\(f(along.z, 2))  palm faces\(f(palm.x, 2))\(f(palm.y, 2))\(f(palm.z, 2))")
+                let bends = (0..<5).map { d in (0..<3).reduce(0.0) { $0 + hand.fingers[d * 3 + $1].angle(to: Quat(ix: 0, iy: 0, iz: 0, r: 1)) * 180 / .pi } }
+                print("        bend, thumb to little finger:" + bends.map { " \(Int($0))°" }.joined())
+            } else {
+                print("        hand not seen")
+            }
         }
         var solver = UpperBodySolver()
         solver.push(joints, r: HeadFrame.straightOn, at: 0)

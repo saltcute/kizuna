@@ -25,6 +25,8 @@ public struct VMCSettings: Equatable, Sendable, Codable {
     /// Also track the arms and the turn of the torso, and send them as bones. Off by default: it
     /// costs battery and heat, and the camera has to see the elbows.
     public var upperBody = false
+    /// With the upper body, also the wrists and fingers.
+    public var hands = true
     public var flips = AxisFlips()
 
     public init() {}
@@ -65,6 +67,11 @@ public enum VMC {
             for (side, arm) in [("Left", body.left), ("Right", body.right)] {
                 out.append(bone(side + "UpperArm", spine.conjugate * unity(user: arm.upper)))
                 out.append(bone(side + "LowerArm", unity(user: arm.elbow)))
+                guard let hand = arm.hand else { continue }
+                out.append(bone(side + "Hand", unity(user: hand.wrist)))
+                for finger in FingerBone.allCases {
+                    out.append(bone(side + finger.boneName, unity(user: hand.fingers[finger.rawValue])))
+                }
             }
         }
         if settings.eyeBones {

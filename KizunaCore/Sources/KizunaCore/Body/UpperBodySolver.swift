@@ -10,6 +10,16 @@ public struct UpperBody: Equatable, Sendable {
         public var elbow: Quat
         /// False while the arm is out of view and resting.
         public var isTracked: Bool
+        /// Nil when hands aren't tracked.
+        public var hand: Hand?
+    }
+
+    public struct Hand: Equatable, Sendable {
+        /// Relative to the forearm.
+        public var wrist: Quat
+        /// Each bone relative to the one before it, in `FingerBone` order.
+        public var fingers: [Quat]
+        public var isTracked: Bool
     }
 
     /// Degrees; positive = toward the user's left.
@@ -51,11 +61,18 @@ public struct UpperBodySolver: Sendable {
         let side: Double
         var upper: Track
         var elbow: Track
+        /// How far the forearm is twisted, and the hand's bend that is left.
+        var twist = Track(.identity)
+        var wrist = Track(.identity)
+        var fingers: [Track]
+        private let restFingers: [Quat]
 
         init(side: Double) {
             self.side = side
             upper = Track(Self.restUpper(side))
             elbow = Track(Self.restElbow(side))
+            restFingers = HandBend.rest.leftFingers.map { side > 0 ? $0 : $0.mirrored }
+            fingers = restFingers.map(Track.init)
         }
 
         /// Hanging down, a little away from the body.
@@ -76,6 +93,40 @@ public struct UpperBodySolver: Sendable {
                 elbow.target = simd_quaternion(Vec3(side, 0, 0), upper.target.conjugate.act(forearm))
                 elbow.seen = now
             }
+        }
+
+        /// `rotation`: from the T-pose to the user frame.
+        mutating func push(_ hand: HandPose, rotation: Quat, now: TimeInterval) {
+            for i in fingers.indices {
+                fingers[i].target = hand.fingers[i]
+                fingers[i].seen = now
+            }
+            // Without the forearm there is nothing to hang the hand on.
+            guard elbow.isLive(now) else { return }
+            let q = (upper.target * elbow.target).conjugate * rotation
+            // The forearm turns about itself (x), the wrist does the rest.
+            let length = hypot(q.real, q.imag.x)
+            guard length > 0.1 else { return }
+            let sign = q.real < 0 ? -1.0 : 1.0
+            var twistAngle = 2 * atan2(sign * q.imag.x, sign * q.real)
+            let bend = q * Quat(angle: twistAngle, axis: Vec3(1, 0, 0)).conjugate
+            twistAngle = max(-Self.maxTwist, min(Self.maxTwist, twistAngle))
+            twist.target = Quat(angle: twistAngle, axis: Vec3(1, 0, 0))
+            let angle = bend.angle(to: .identity)
+            wrist.target = simd_slerp(.identity, bend, angle > Self.maxWrist ? Self.maxWrist / angle : 1).normalized
+            twist.seen = now
+            wrist.seen = now
+        }
+
+        /// More than a wrist can do is a wrong detection.
+        private static let maxTwist = 110 * degreesToRadians
+        private static let maxWrist = 75 * degreesToRadians
+
+        mutating func followHand(now: TimeInterval, dt: TimeInterval) -> UpperBody.Hand {
+            twist.follow(rest: .identity, now: now, dt: dt)
+            wrist.follow(rest: .identity, now: now, dt: dt)
+            for i in fingers.indices { fingers[i].follow(rest: restFingers[i], now: now, dt: dt) }
+            return UpperBody.Hand(wrist: wrist.value, fingers: fingers.map(\.value), isTracked: fingers[0].isLive(now))
         }
 
         mutating func follow(turn: Quat, now: TimeInterval, dt: TimeInterval) -> UpperBody.Arm {
@@ -104,17 +155,24 @@ public struct UpperBodySolver: Sendable {
         }
         left.push(l, user(joints.leftElbow), user(joints.leftWrist), now: now)
         right.push(rr, user(joints.rightElbow), user(joints.rightWrist), now: now)
+        if let hand = joints.leftHand { left.push(hand, rotation: Quat(r * hand.rotation), now: now) }
+        if let hand = joints.rightHand { right.push(hand, rotation: Quat(r * hand.rotation), now: now) }
     }
 
     /// The pose to send with the frame at `now`.
-    public mutating func pose(at now: TimeInterval) -> UpperBody {
+    public mutating func pose(at now: TimeInterval, hands: Bool = false) -> UpperBody {
         let dt = max(0, min(0.1, now - (last ?? now)))
         last = now
         turn.follow(rest: .identity, now: now, dt: dt)
-        return UpperBody(
+        var body = UpperBody(
             torsoTurn: Euler(turn.value).yaw,
             left: left.follow(turn: turn.value, now: now, dt: dt),
             right: right.follow(turn: turn.value, now: now, dt: dt))
+        if hands {
+            body.left.addHand(left.followHand(now: now, dt: dt), twist: left.twist.value)
+            body.right.addHand(right.followHand(now: now, dt: dt), twist: right.twist.value)
+        }
+        return body
     }
 
     /// The upper arm's rotation from the T-pose. The elbow is a hinge that bends toward the front
@@ -136,5 +194,15 @@ public struct UpperBodySolver: Sendable {
         }
         let x = along * side
         return Quat(Mat3(x, simd_cross(front, x), front)).normalized
+    }
+}
+
+extension UpperBody.Arm {
+    /// Shares the twist between forearm and wrist, or the avatar's skin wrings at the wrist.
+    fileprivate mutating func addHand(_ hand: UpperBody.Hand, twist: Quat) {
+        let half = simd_slerp(.identity, twist, 0.5)
+        elbow = elbow * half
+        self.hand = hand
+        self.hand!.wrist = half.conjugate * hand.wrist * twist
     }
 }

@@ -9,10 +9,14 @@ public struct BodyJoints: Equatable, Sendable {
     public var rightShoulder: Vec3?
     public var rightElbow: Vec3?
     public var rightWrist: Vec3?
+    /// Rotations lead to the canonical phone frame.
+    public var leftHand: HandPose?
+    public var rightHand: HandPose?
 
     public init(
         leftShoulder: Vec3? = nil, leftElbow: Vec3? = nil, leftWrist: Vec3? = nil,
-        rightShoulder: Vec3? = nil, rightElbow: Vec3? = nil, rightWrist: Vec3? = nil
+        rightShoulder: Vec3? = nil, rightElbow: Vec3? = nil, rightWrist: Vec3? = nil,
+        leftHand: HandPose? = nil, rightHand: HandPose? = nil
     ) {
         self.leftShoulder = leftShoulder
         self.leftElbow = leftElbow
@@ -20,6 +24,8 @@ public struct BodyJoints: Equatable, Sendable {
         self.rightShoulder = rightShoulder
         self.rightElbow = rightElbow
         self.rightWrist = rightWrist
+        self.leftHand = leftHand
+        self.rightHand = rightHand
     }
 
     /// What the same person looks like in a mirrored picture: a left arm becomes a right arm.
@@ -29,6 +35,7 @@ public struct BodyJoints: Equatable, Sendable {
         let flip = { (v: Vec3?) in v.map { sideways * $0 } }
         return BodyJoints(
             leftShoulder: flip(rightShoulder), leftElbow: flip(rightElbow), leftWrist: flip(rightWrist),
-            rightShoulder: flip(leftShoulder), rightElbow: flip(leftElbow), rightWrist: flip(leftWrist))
+            rightShoulder: flip(leftShoulder), rightElbow: flip(leftElbow), rightWrist: flip(leftWrist),
+            leftHand: rightHand?.mirrored(sideways), rightHand: leftHand?.mirrored(sideways))
     }
 }

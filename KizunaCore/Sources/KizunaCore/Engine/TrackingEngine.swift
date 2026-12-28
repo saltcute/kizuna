@@ -16,6 +16,9 @@ public enum EngineEvent: Equatable, Sendable {
 public struct BodyStatus: Equatable, Sendable {
     public var leftArm: Bool
     public var rightArm: Bool
+    /// Nil when hands aren't tracked.
+    public var leftHand: Bool?
+    public var rightHand: Bool?
     public var detectionsPerSecond: Double
 }
 
@@ -94,6 +97,7 @@ public actor TrackingEngine {
     private var frameTimes: [TimeInterval] = []
     /// Slow running mean of the head position, to centre the plots before there is a calibration.
     private var averagePosition: Vec3?
+    private var syntheticRate = RateLimiter()
     private var synthetic: (face: SyntheticFace, timer: DispatchSourceTimer)?
 
     public init(settings: Settings = Settings(), calibration: PhoneCalibration = .identity, face: FaceProfile? = nil) {
@@ -198,8 +202,7 @@ public actor TrackingEngine {
     private func syntheticTick() {
         let now = now()
         guard let frame = synthetic?.face.frame(at: now) else { return }
-        // Slower than the face, like the real detector.
-        if tracksBody, now - (bodyTimes.last ?? -.infinity) >= 1.0 / 15, let joints = synthetic?.face.body(at: now) {
+        if tracksBody, syntheticRate.take(now, perSecond: clampedBodyRate), let joints = synthetic?.face.body(at: now) {
             process(joints)
         }
         process(frame)
@@ -217,6 +220,16 @@ public actor TrackingEngine {
 
     /// Whether anyone needs `ingest(_: BodyJoints)`. Must be called on `queue`.
     public nonisolated var wantsBody: Bool { assumeIsolated { $0.tracksBody } }
+
+    /// Whether `ingest(_: BodyJoints)` should come with hands. Must be called on `queue`.
+    public nonisolated var wantsHands: Bool { assumeIsolated { $0.settings.vmc.hands } }
+
+    /// How often to look for the body, times per second. Must be called on `queue`.
+    public nonisolated var bodyRate: Double { assumeIsolated { $0.clampedBodyRate } }
+
+    private var clampedBodyRate: Double {
+        Double(min(max(settings.bodyRate, Settings.bodyRates.lowerBound), Settings.bodyRates.upperBound))
+    }
 
     /// Handle one result of the body detector, whenever it is ready. Must be called on `queue`.
     public nonisolated func ingest(_ joints: BodyJoints) {
@@ -240,7 +253,7 @@ public actor TrackingEngine {
             body = UpperBodySolver()
             return nil
         }
-        return body.pose(at: now)
+        return body.pose(at: now, hands: settings.vmc.hands)
     }
 
     private func process(_ raw: TrackingFrame) {
@@ -278,8 +291,9 @@ public actor TrackingEngine {
             blendShapes: settings.calibration.applyFaceProfile
                 ? face?.apply(frame.blendShapes) ?? frame.blendShapes : frame.blendShapes,
             body: upperBody(at: frame.time))
-        vts?.send(output, at: now())
-        vmc?.send(output)
+        let sent = settings.mirrorTracking ? output.mirrored : output
+        vts?.send(sent, at: now())
+        vmc?.send(sent)
 
         if frame.time - lastSnapshot >= Self.snapshotInterval {
             lastSnapshot = frame.time
@@ -354,7 +368,9 @@ public actor TrackingEngine {
             vmc: settings.vmc.enabled ? vmc?.status ?? OutputStatus(error: vmcError) : nil,
             body: !tracksBody ? nil : output.body.map {
                 BodyStatus(
-                    leftArm: $0.left.isTracked, rightArm: $0.right.isTracked, detectionsPerSecond: Double(bodyTimes.count))
+                    leftArm: $0.left.isTracked, rightArm: $0.right.isTracked,
+                    leftHand: $0.left.hand?.isTracked, rightHand: $0.right.hand?.isTracked,
+                    detectionsPerSecond: Double(bodyTimes.count))
             },
             phoneMayHaveMoved: moved.mayHaveMoved && running == nil)
     }

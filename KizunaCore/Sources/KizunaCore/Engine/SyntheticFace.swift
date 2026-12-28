@@ -78,6 +78,14 @@ public struct SyntheticFace: Sendable {
 }
 
 extension SyntheticFace {
+    /// The left hand opens and closes, its palm toward the monitor.
+    private func openAndClose(_ t: TimeInterval, along: Vec3) -> HandPose {
+        let x = simd_normalize(along), up = simd_normalize(simd_cross(simd_cross(x, Vec3(0, 0, -1)), x))
+        let close = 0.5 - 0.5 * cos(t * 2)
+        let bend = HandBend(thumb: Vec3(0.4, 0.6, 0.2) * close, fingers: .init(repeating: Vec3(1.2, 1.5, 0) * close, count: 4))
+        return HandPose(rotation: r.transpose * Mat3(x, up, simd_cross(x, up)), fingers: bend.leftFingers)
+    }
+
     /// The left arm waves; the right hand comes and goes, as if it were under the desk half the time.
     func body(at t: TimeInterval) -> BodyJoints {
         let wave = act == .idle ? 1.0 : 0.0
@@ -88,7 +96,8 @@ extension SyntheticFace {
         return BodyJoints(
             leftShoulder: phone(left), leftElbow: phone(leftElbow), leftWrist: phone(leftElbow + hand),
             rightShoulder: phone(right), rightElbow: phone(rightElbow),
-            rightWrist: t.truncatingRemainder(dividingBy: 8) < 4 ? phone(rightElbow + Vec3(0.05, 0.02, 0.24)) : nil)
+            rightWrist: t.truncatingRemainder(dividingBy: 8) < 4 ? phone(rightElbow + Vec3(0.05, 0.02, 0.24)) : nil,
+            leftHand: openAndClose(t, along: hand))
     }
 }
 

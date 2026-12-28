@@ -9,7 +9,11 @@ let package = Package(
         .executable(name: "kizuna-sim", targets: ["kizuna-sim"]),
     ],
     targets: [
-        .target(name: "KizunaCore"),
+        .target(
+            name: "KizunaCore",
+            // Also in debug builds, which is what runs on a phone from Xcode: fitting a hand is about
+            // 50 times slower without.
+            swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
         .executableTarget(name: "kizuna-sim", dependencies: ["KizunaCore"]),
         .testTarget(
             name: "KizunaCoreTests",

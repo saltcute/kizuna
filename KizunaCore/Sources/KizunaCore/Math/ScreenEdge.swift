@@ -34,5 +34,6 @@ public enum ScreenEdge: CaseIterable, Sendable {
 
     /// From an upright picture's axes (x = right in the picture, y = up, z = toward the camera) to the
     /// canonical phone frame. The picture is not mirrored, so its right is the user's left.
-    func canonical(_ v: Vec3) -> Vec3 { upright.transpose * (HeadFrame.straightOn * v) }
+    func canonical(_ v: Vec3) -> Vec3 { fromPicture * v }
+    var fromPicture: Mat3 { upright.transpose * HeadFrame.straightOn }
 }
